@@ -65,10 +65,8 @@
   /* ---------- compass ---------- */
   #compassWrap{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:26;pointer-events:none;
     width:min(420px,38vw);height:34px;display:flex;align-items:center;justify-content:center}
-  #compassWrap::before,#compassWrap::after{content:"";position:absolute;top:0;bottom:0;width:44px;z-index:2}
-  #compassWrap::before{left:0;background:linear-gradient(90deg,rgba(7,10,14,.55),transparent)}
-  #compassWrap::after{right:0;background:linear-gradient(270deg,rgba(7,10,14,.55),transparent)}
-  #compass{width:100%;height:34px;display:block}
+  #compassWrap::before,#compassWrap::after{content:none}
+  #compass{width:100%;height:34px;display:block;mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent)}
   #compassMark{position:absolute;top:1px;left:50%;transform:translateX(-50%);width:0;height:0;
     border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid var(--accent);filter:drop-shadow(0 0 6px rgba(255,201,139,.7))}
 
@@ -418,16 +416,16 @@ function mix(a,b,t){ const A=hex2rgb(a), B=hex2rgb(b); return rgb2css([lerp(A[0]
    1. places / routes
    ========================================================= */
 const PLACES = [
-  {id:'seoul',  name:'서울 · 한강',  sub:'도심과 강줄기, 가장 밝은 밤', lat:37.5520, lng:126.9900, zoom:11.6, pitch:62, bearing:-18, ico:'city'},
-  {id:'seorak', name:'설악산',       sub:'1,708 m · 백두대간의 끝',      lat:38.1190, lng:128.4650, zoom:11.4, pitch:74, bearing:-40, ico:'mnt'},
-  {id:'halla',  name:'제주 한라산',  sub:'1,947 m · 화산이 만든 섬',     lat:33.3610, lng:126.5290, zoom:11.2, pitch:70, bearing:25,  ico:'mnt'},
-  {id:'baekdu', name:'백두산',       sub:'2,744 m · 천지',               lat:42.0030, lng:128.0570, zoom:11.0, pitch:72, bearing:-8,  ico:'mnt'},
-  {id:'dokdo',  name:'독도',         sub:'동해 끝, 87.4 m',              lat:37.2420, lng:131.8660, zoom:12.2, pitch:58, bearing:8,   ico:'isle'}
+  {id:'seoul',  name:'서울 · 한강',  sub:'도심과 강줄기, 가장 밝은 밤', lat:37.5520, lng:126.9900, zoom:11.6, pitch:78, bearing:-18, ico:'city'},
+  {id:'seorak', name:'설악산',       sub:'1,708 m · 백두대간의 끝',      lat:38.1190, lng:128.4650, zoom:11.2, pitch:80, bearing:-40, ico:'mnt'},
+  {id:'halla',  name:'제주 한라산',  sub:'1,947 m · 화산이 만든 섬',     lat:33.3610, lng:126.5290, zoom:11.0, pitch:78, bearing:25,  ico:'mnt'},
+  {id:'baekdu', name:'백두산',       sub:'2,744 m · 천지',               lat:42.0030, lng:128.0570, zoom:10.8, pitch:79, bearing:-8,  ico:'mnt'},
+  {id:'dokdo',  name:'독도',         sub:'동해 끝, 87.4 m',              lat:37.2420, lng:131.8660, zoom:12.0, pitch:70, bearing:8,   ico:'isle'}
 ];
 const HEIGHTS = {
-  close:{zoom:11.9, pitch:76, label:'산 가까이'},
-  plane:{zoom:12.5, pitch:82, label:'비행기'},
-  space:{zoom:4.4,  pitch:18, label:'우주'}
+  close:{zoom:11.8, pitch:80, label:'산 가까이'},
+  plane:{zoom:12.2, pitch:82, label:'비행기'},
+  space:{zoom:4.4,  pitch:16, label:'우주'}
 };
 
 const ROUTES = [
@@ -604,7 +602,7 @@ const map = new maplibregl.Map({
       }}
     ]
   },
-  center:[127.95,37.55], zoom:7.05, pitch:46, bearing:-14,
+  center:[128.55,37.55], zoom:9.1, pitch:80, bearing:300,
   maxPitch:85, minZoom:3.1, maxZoom:16,
   attributionControl:false, fadeDuration:0,
   renderWorldCopies:false,
@@ -767,13 +765,14 @@ function drawSky(){
   const n = sunState.night;
 
   // sky gradient
-  const g = cxSky.createLinearGradient(0, 0, 0, Math.max(hy, 1));
+  const bottom = Math.min(H, hy + 70);
+  const g = cxSky.createLinearGradient(0, 0, 0, Math.max(bottom, 1));
   g.addColorStop(0, p.zen);
-  g.addColorStop(0.58, mix(p.zen, p.hor, 0.55));
-  g.addColorStop(0.88, p.hor);
+  g.addColorStop(0.50, mix(p.zen, p.hor, 0.52));
+  g.addColorStop(0.80, p.hor);
   g.addColorStop(1, p.hor);
   cxSky.fillStyle = g;
-  cxSky.fillRect(0, 0, W, Math.max(hy, 0) + 2);
+  cxSky.fillRect(0, 0, W, Math.max(bottom, 0));
 
   // warm band above the horizon
   const warm = clamp(sunState.golden*0.85 + sunState.dusk*0.9, 0, 1);
@@ -819,13 +818,14 @@ function drawSky(){
   }
 
   // atmospheric haze along the horizon
-  const gz = cxSky.createLinearGradient(0, hy-80, 0, hy+70);
+  const gz = cxSky.createLinearGradient(0, hy-90, 0, hy+120);
   gz.addColorStop(0, fade(p.fog, 0));
-  gz.addColorStop(0.42, fade(p.fog, 0.22 + n*0.10));
-  gz.addColorStop(0.60, fade(p.fog, 0.30 + n*0.12));
+  gz.addColorStop(0.36, fade(p.fog, 0.26 + n*0.10));
+  gz.addColorStop(0.52, fade(p.fog, 0.42 + n*0.14));
+  gz.addColorStop(0.72, fade(p.fog, 0.20 + n*0.08));
   gz.addColorStop(1, fade(p.fog, 0));
   cxSky.fillStyle = gz;
-  cxSky.fillRect(0, hy-80, W, 150);
+  cxSky.fillRect(0, hy-90, W, 210);
 }
 
 function drawStarsNow(t){
@@ -1248,7 +1248,7 @@ function startFlight(route, opts){
   closePanel();
   if(!opts || !opts.silent) toast(route.name + ' · 이륙');
   const start = route.a;
-  map.jumpTo({center:[start.lng, start.lat], zoom:11.9, pitch:77, bearing: headingBetween(route.a, route.b)});
+  map.jumpTo({center:[start.lng, start.lat], zoom:11.9, pitch:80, bearing: headingBetween(route.a, route.b)});
 }
 function endFlight(msg){
   if(!state.flying) return;
@@ -1273,7 +1273,7 @@ function flightFrame(ts){
   f.pos = p;
   f.alt = f.route.cruise * (0.25 + 0.75*climb);
   f.speed = f.route.baseSpeed * (0.72 + 0.28*climb) * (1 + Math.sin(ts*0.0016)*0.012);
-  map.jumpTo({center:[p.lng, p.lat], zoom: 11.1 + climb*0.5, pitch: 77, bearing: hdg});
+  map.jumpTo({center:[p.lng, p.lat], zoom: 11.1 + climb*0.5, pitch: 80, bearing: hdg});
   if(e >= 1){
     endFlight(f.route.to + ' 도착');
   }
