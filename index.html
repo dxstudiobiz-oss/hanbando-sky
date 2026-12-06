@@ -1091,8 +1091,10 @@ function drawLights(t){
     g.addColorStop(1, 'rgba(255,140,80,0)');
     cxLights.fillStyle = g;
     cxLights.beginPath(); cxLights.arc(p.x,p.y,r*2.2,0,6.2832); cxLights.fill();
-    cxLights.fillStyle = 'rgba(255,250,238,' + Math.min(1,a*.95).toFixed(3) + ')';
-    cxLights.beginPath(); cxLights.arc(p.x,p.y,Math.max(.9, r*0.15), 0, 6.2832); cxLights.fill();
+    if(w >= .55){
+      cxLights.fillStyle = 'rgba(255,250,238,' + Math.min(1,a*.95).toFixed(3) + ')';
+      cxLights.beginPath(); cxLights.arc(p.x,p.y,Math.max(.9, r*0.15), 0, 6.2832); cxLights.fill();
+    }
   }
   cxLights.globalCompositeOperation = 'source-over';
 }
