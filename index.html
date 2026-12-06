@@ -582,11 +582,14 @@ const map = new maplibregl.Map({
     sources: {
       sat: { type:'raster', tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg'],
              tileSize:256, minzoom:0, maxzoom:14, attribution:'EOX · Copernicus Sentinel-2' },
+      esri: { type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+             tileSize:256, minzoom:0, maxzoom:16, attribution:'Esri, Maxar, Earthstar Geographics' },
       snow: { type:'raster', tiles:['snowlayer://{z}/{x}/{y}'], tileSize:256, minzoom:3, maxzoom:12, attribution:'AWS Terrain Tiles' },
       dem: { type:'raster-dem', tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
              encoding:'terrarium', tileSize:256, minzoom:0, maxzoom:13, attribution:'AWS Terrain Tiles' }
     },
     layers: [
+      { id:'sat_esri', type:'raster', source:'esri', paint:{'raster-opacity':1,'raster-fade-duration':0,'raster-resampling':'linear'} },
       { id:'sat', type:'raster', source:'sat', paint:{'raster-opacity':1,'raster-fade-duration':0,'raster-resampling':'linear'} },
       { id:'snow', type:'raster', source:'snow', paint:{'raster-opacity':state.snow,'raster-fade-duration':0,'raster-resampling':'linear'} },
       { id:'hill', type:'hillshade', source:'dem', paint:{
