@@ -579,7 +579,7 @@ const map = new maplibregl.Map({
       }}
     ]
   },
-  center:[127.90,37.90], zoom:8.5, pitch:77, bearing:10,
+  center:[128.05,36.85], zoom:8.6, pitch:77, bearing:355,
   maxPitch:85, minZoom:3.1, maxZoom:16,
   attributionControl:false, fadeDuration:0,
   renderWorldCopies:false,
@@ -991,6 +991,12 @@ function cameraAltitude(){
 
 function hudTick(){
   if(!mapReady) return;
+  const z = map.getZoom();
+  if(Math.abs(z - (hudTick._z || -99)) > 0.04){
+    hudTick._z = z;
+    const snowFade = clamp((z - 7.2)/2.2, 0, 1);
+    try{ map.setPaintProperty('snow','raster-opacity', state.snow*0.95*snowFade); }catch(e){}
+  }
   const c = map.getCenter();
   const brg = ((map.getBearing()%360)+360)%360;
   $('#hudLat').textContent = Math.abs(c.lat).toFixed(4) + '° N';
@@ -1099,7 +1105,11 @@ function bindRail(){
    ========================================================= */
 function setSnow(v){
   state.snow = clamp(v,0,1);
-  if(mapReady){ try{ map.setPaintProperty('snow','raster-opacity', state.snow*.95); }catch(e){} }
+  if(mapReady){
+    const z = map.getZoom();
+    const snowFade = clamp((z - 7.2)/2.2, 0, 1);
+    try{ map.setPaintProperty('snow','raster-opacity', state.snow*.95*snowFade); }catch(e){}
+  }
   $('#snowNum').textContent = Math.round(state.snow*100);
   $('#snowSlider').value = Math.round(state.snow*100);
 }
