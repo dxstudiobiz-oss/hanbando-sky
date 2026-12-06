@@ -309,6 +309,7 @@
     <div class="sect">
       <div class="label">층</div>
       <div class="sliderRow"><span class="name">적설</span><input type="range" id="snowSlider" min="0" max="100" step="1"><span class="num" id="snowNum">—</span></div>
+      <div class="sliderRow"><span class="name">건물</span><input type="range" id="bldSlider" min="0" max="100" step="1"><span class="num" id="bldNum">100</span></div>
       <div class="sliderRow"><span class="name">구름</span><input type="range" id="cloudSlider" min="0" max="100" step="1"><span class="num" id="cloudNum">—</span></div>
       <div class="sliderRow"><span class="name">도시 불빛</span><input type="range" id="lightSlider" min="0" max="100" step="1"><span class="num" id="lightNum">—</span></div>
       <div class="sliderRow"><span class="name">별빛</span><input type="range" id="starSlider" min="0" max="100" step="1"><span class="num" id="starNum">—</span></div>
@@ -338,6 +339,7 @@
         <li><b>영상</b> — Esri World Imagery 위성·항공 영상을 지형 위에 입혔습니다.</li>
         <li><b>적설</b> — 고도에 따라 눈이 앉는 높이를 계산해 산줄기부터 하얗게 덮습니다. 강도는 직접 조절할 수 있습니다.</li>
         <li><b>날씨</b> — Open-Meteo의 현재 기온·운량·적설깊이를 읽어 처음 상태에 반영합니다. 관측 지점은 서울·설악산·백두산·한라산·독도.</li>
+        <li><b>3D 건물</b> — OpenStreetMap 건물 데이터(VersaTiles)로 도심을 세웠습니다. 도심 구간(줌 13 이상)으로 들어가면 실제 높이까지 솟아오르고, 시각에 따라 벽 색이 바뀝니다.</li>
         <li><b>빛</b> — 태양 위치를 계산해 하늘색·대기·그림자 방향을 시각에 맞춰 바꿉니다. 도시 불빛과 별은 밤에만 나타납니다.</li>
         <li><b>구름·불빛·별</b> — 보기 좋도록 만든 표현이며 관측 영상이 아닙니다.</li>
       </ul>
@@ -347,6 +349,7 @@
         <div><b>Mapterhorn</b>Re:Earth Terrain (raster-dem)</div>
         <div><b>Open-Meteo</b>현재 기상 관측</div>
         <div><b>MapLibre GL JS</b>3D 지도 엔진</div>
+        <div><b>OpenStreetMap</b>건물 데이터 (VersaTiles)</div>
       </div>
       <div class="label" style="margin-top:16px">만든 곳</div>
       <div class="srcGrid"><div><b>DX Studio</b>dxstudiobiz-oss.github.io/hanbando-sky</div></div>
@@ -380,7 +383,7 @@
   <button class="dockBtn" data-panel="share"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11L15.8 7M8.2 13l7.6 4"/></svg><span>공유</span></button>
 </nav>
 
-<div id="credit">© ONNURI · Esri · Mapterhorn · Open-Meteo</div>
+<div id="credit">© ONNURI · Esri · Mapterhorn · Open-Meteo · OSM/VersaTiles</div>
 <div id="toast"></div>
 
 <div id="intro"><div class="in">
@@ -435,15 +438,16 @@ function mixHex(a,b,t){ const A=parseColor(a), B=parseColor(b); return rgb2hex([
    1. places / routes
    ========================================================= */
 const PLACES = [
-  {id:'seoul',  name:'서울 · 한강',  sub:'도심과 강줄기, 가장 밝은 밤', lat:37.5520, lng:126.9900, zoom:10.6, pitch:70, bearing:-18, ico:'city',  g:'kr', mzoom:9.7,  mpitch:64, mbearing:-18},
+  {id:'seoul',  name:'서울 · 한강',  sub:'도심과 강줄기, 가장 밝은 밤', lat:37.5133, lng:127.1001, zoom:14.4, pitch:66, bearing:10, ico:'city',  g:'kr', mzoom:14.35, mpitch:62, mbearing:10},
   {id:'seorak', name:'설악산',       sub:'1,708 m · 백두대간의 끝',      lat:38.1190, lng:128.4650, zoom:10.4, pitch:69, bearing:330, ico:'mnt',   g:'kr', mzoom:9.4,  mpitch:64, mbearing:330},
   {id:'halla',  name:'제주 한라산',  sub:'1,947 m · 화산이 만든 섬',     lat:33.3610, lng:126.5290, zoom:10.4, pitch:69, bearing:25,  ico:'mnt',   g:'kr', mzoom:9.6,  mpitch:65, mbearing:25},
   {id:'baekdu', name:'백두산',       sub:'2,744 m · 천지',               lat:42.0030, lng:128.0570, zoom:10.3, pitch:70, bearing:-8,  ico:'mnt',   g:'kr', mzoom:9.3,  mpitch:65, mbearing:-8},
   {id:'dokdo',  name:'독도',         sub:'동해 끝, 87.4 m',              lat:37.2420, lng:131.8660, zoom:10.8, pitch:66, bearing:8,   ico:'isle',  g:'kr', mzoom:9.9,  mpitch:63, mbearing:8},
   {id:'fuji',   name:'후지산 · 도쿄', sub:'3,776 m · 일본의 상징',        lat:35.3606, lng:138.7274, zoom:10.4, pitch:68, bearing:20,  ico:'mnt',   g:'world', mzoom:9.5, mpitch:64, mbearing:20},
   {id:'alps',   name:'스위스 알프스', sub:'4,478 m · 마터호른',          lat:45.9763, lng:7.6586,  zoom:9.4,  pitch:66, bearing:235, ico:'mnt',   g:'world', mzoom:8.5, mpitch:62, mbearing:235},
-  {id:'nyc',    name:'뉴욕 맨하탄',   sub:'허드슨 강과 도심의 불빛',     lat:40.7549, lng:-73.9840, zoom:11.2, pitch:62, bearing:-30, ico:'city',  g:'world', mzoom:10.2, mpitch:58, mbearing:-30},
-  {id:'paris',  name:'파리 · 센강',   sub:'에펠탑과 센느 강',           lat:48.8584, lng:2.2945,  zoom:11.2, pitch:62, bearing:30,  ico:'city',  g:'world', mzoom:10.2, mpitch:58, mbearing:30},
+  {id:'nyc',    name:'뉴욕 맨하탄',   sub:'허드슨 강과 도심의 불빛',     lat:40.7549, lng:-73.9840, zoom:14.4, pitch:64, bearing:-22, ico:'city',  g:'world', mzoom:14.35, mpitch:60, mbearing:-22},
+  {id:'tokyo',  name:'도쿄 · 신주쿠', sub:'빌딩 숲과 도심의 밤',         lat:35.6938, lng:139.7034, zoom:14.4, pitch:66, bearing:24, ico:'city',  g:'world', mzoom:14.35, mpitch:62, mbearing:24},
+  {id:'paris',  name:'파리 · 센강',   sub:'에펠탑과 센강',           lat:48.8610, lng:2.3200,  zoom:14.3, pitch:62, bearing:245, ico:'city',  g:'world', mzoom:14.3, mpitch:60, mbearing:245},
   {id:'canyon', name:'그랜드캐넌',    sub:'콜로라도 강이 깎은 협곡',     lat:36.1015, lng:-112.1129, zoom:10.6, pitch:66, bearing:180, ico:'mnt',   g:'world', mzoom:9.6, mpitch:64, mbearing:180}
 ];
 const HEIGHTS = {
@@ -515,6 +519,7 @@ const state = {
   cloud: .5,
   lights: 1,
   stars: 1,
+  bld: 1,
   autoTime: false,
   flying: null,
   tour: null,
@@ -648,7 +653,9 @@ const map = new maplibregl.Map({
              tileSize:256, minzoom:0, maxzoom:16, attribution:'Esri, Maxar, Earthstar Geographics' },
       snow: { type:'raster', tiles:['snowlayer://{z}/{x}/{y}'], tileSize:256, minzoom:3, maxzoom:9, attribution:'Mapterhorn · Re:Earth Terrain' },
       dem: { type:'raster-dem', tiles:['https://terrain.reearth.land/mapterhorn-egm08/mapbox/elevation/{z}/{x}/{y}.webp'],
-             encoding:'mapbox', tileSize:512, minzoom:0, maxzoom:10, attribution:'Mapterhorn · Re:Earth Terrain' }
+             encoding:'mapbox', tileSize:512, minzoom:0, maxzoom:10, attribution:'Mapterhorn · Re:Earth Terrain' },
+      bld: { type:'vector', tiles:['https://tiles.versatiles.org/tiles/osm/{z}/{x}/{y}'],
+             minzoom:14, maxzoom:14, attribution:'OpenStreetMap · VersaTiles' }
     },
     layers: [
       { id:'sat', type:'raster', source:'sat', paint:{'raster-opacity':1,'raster-fade-duration':0,'raster-resampling':'linear'} },
@@ -659,7 +666,19 @@ const map = new maplibregl.Map({
           'hillshade-highlight-color':'rgba(255,255,255,.16)',
           'hillshade-accent-color':'rgba(0,0,0,.18)'
       }},
-      { id:'snow', type:'raster', source:'snow', paint:{'raster-opacity':state.snow,'raster-fade-duration':0,'raster-resampling':'linear'} }
+      { id:'snow', type:'raster', source:'snow', paint:{'raster-opacity':state.snow,'raster-fade-duration':0,'raster-resampling':'linear'} },
+      { id:'bld3d', type:'fill-extrusion', source:'bld', 'source-layer':'buildings',
+        minzoom: 14,
+        filter: ['!=', ['get','hide_3d'], true],
+        paint: {
+          'fill-extrusion-color': '#d8d0c0',
+          'fill-extrusion-height': ['interpolate',['linear'],['zoom'], 14.0, 0, 14.32,
+                                    ['coalesce',['to-number',['get','height']], 8]],
+          'fill-extrusion-base': ['interpolate',['linear'],['zoom'], 14.0, 0, 14.32,
+                                  ['coalesce',['to-number',['get','min_height']], 0]],
+          'fill-extrusion-opacity': 0,
+          'fill-extrusion-vertical-gradient': true
+        }}
     ]
   },
   center:[128.42,38.02], zoom:11.2, pitch:80, bearing:320,
@@ -756,6 +775,7 @@ function applySky(){
     map.setPaintProperty('hill','hillshade-exaggeration', lerp(.60,.14,n) * (sunState.alt > 0 ? 1 : .8));
     map.setPaintProperty('hill','hillshade-shadow-color', rgb2css(hex2rgb(n>.5?'#050a12':'#101a26'), lerp(.40,.30,n)));
   }catch(e){}
+  applyBuildingStyle();
   // css overlays
   $('#fx-night').style.opacity = (n*0.45).toFixed(3);
   $('#fx-moon').style.opacity = (n*0.45).toFixed(3);
@@ -767,10 +787,34 @@ function applySky(){
     'rgba(255,140,96,.12) ' + hy.toFixed(1) + '%, rgba(255,150,92,.30) 100%)';
 }
 
+/* 3D 건물: 시간대(낮/노을/밤)에 따라 벽 색과 명암이 자연스럽게 바뀝니다 */
+function phaseTone(day, golden, dusk, night){
+  const a = sunState.alt;
+  if(a >= 6) return day;
+  if(a >= -2) return mixHex(day, golden, smooth(6,-2,a));
+  if(a >= -8) return mixHex(golden, dusk, smooth(-2,-8,a));
+  if(a >= -14) return mixHex(dusk, night, smooth(-8,-14,a));
+  return night;
+}
+function bldOpacityExpr(){
+  return ['interpolate', ['linear'], ['zoom'], 13.9, 0, 14.2, 0.93 * state.bld];
+}
+function applyBuildingStyle(){
+  if(!mapReady) return;
+  try{
+    if(!map.getLayer('bld3d')) return;
+    const low  = phaseTone('#b6afa0', '#d3a884', '#887484', '#2a2620');
+    const mid  = phaseTone('#cbc3b3', '#e8caa6', '#a0899a', '#3a3329');
+    const high = phaseTone('#e0d9c9', '#f3ddc2', '#bda4b5', '#514536');
+    map.setPaintProperty('bld3d', 'fill-extrusion-color',
+      ['interpolate', ['linear'], ['coalesce', ['to-number', ['get','height']], 10], 0, low, 28, mid, 95, high]);
+    map.setPaintProperty('bld3d', 'fill-extrusion-opacity', bldOpacityExpr());
+  }catch(e){}
+}
+
 /* =========================================================
    6. overlays: stars / clouds / city lights
-   ========================================================= */
-const cvStars = $('#fx-stars'), cvClouds = $('#fx-clouds'), cvLights = $('#fx-lights'), cvSky = $('#fx-sky');
+   ========================================================= */const cvStars = $('#fx-stars'), cvClouds = $('#fx-clouds'), cvLights = $('#fx-lights'), cvSky = $('#fx-sky');
 const cxStars = cvStars.getContext('2d'), cxClouds = cvClouds.getContext('2d'), cxLights = cvLights.getContext('2d'), cxSky = cvSky.getContext('2d');
 let W = 0, H = 0, DPR = Math.min(2, window.devicePixelRatio || 1);
 let STAR = [], starBuf = null;
@@ -1217,6 +1261,12 @@ function setSnow(v){
 function setCloud(v){ state.cloud = clamp(v,0,1); $('#cloudNum').textContent = Math.round(state.cloud*100); $('#cloudSlider').value = Math.round(state.cloud*100); }
 function setLightsLayer(v){ state.lights = clamp(v,0,1); $('#lightNum').textContent = Math.round(state.lights*100); $('#lightSlider').value = Math.round(state.lights*100); }
 function setStars(v){ state.stars = clamp(v,0,1); $('#starNum').textContent = Math.round(state.stars*100); $('#starSlider').value = Math.round(state.stars*100); }
+function setBld(v){
+  state.bld = clamp(v,0,1);
+  $('#bldNum').textContent = Math.round(state.bld*100);
+  $('#bldSlider').value = Math.round(state.bld*100);
+  if(mapReady){ try{ if(map.getLayer('bld3d')) map.setPaintProperty('bld3d','fill-extrusion-opacity', bldOpacityExpr()); }catch(e){} }
+}
 
 /* =========================================================
    10. weather
@@ -1592,6 +1642,7 @@ function bindUI(){
   $('#cloudSlider').addEventListener('input', e => setCloud(parseInt(e.target.value,10)/100));
   $('#lightSlider').addEventListener('input', e => setLightsLayer(parseInt(e.target.value,10)/100));
   $('#starSlider').addEventListener('input', e => setStars(parseInt(e.target.value,10)/100));
+  $('#bldSlider').addEventListener('input', e => setBld(parseInt(e.target.value,10)/100));
   $('#nowBtn').addEventListener('click', () => { const n = nowKST(); setTime(n.h*60 + n.mi); toast('현재 시각으로'); });
 
   $('#shareCopy').addEventListener('click', async () => {
@@ -1605,7 +1656,7 @@ function bindUI(){
     else { const ok = await copyText(url); toast(ok ? '링크를 복사했습니다' : '공유를 지원하지 않습니다'); }
   });
   $('#creditBtn').addEventListener('click', async () => {
-    const txt = '온누리 — 오늘의 한반도 · 지형 Mapterhorn(Re:Earth Terrain) / 영상 Esri World Imagery / 날씨 Open-Meteo · ' + location.origin + location.pathname;
+    const txt = '온누리 — 오늘의 한반도 · 지형 Mapterhorn(Re:Earth Terrain) / 영상 Esri World Imagery / 건물 OpenStreetMap·VersaTiles / 날씨 Open-Meteo · ' + location.origin + location.pathname;
     const ok = await copyText(txt);
     toast(ok ? '출처 문구를 복사했습니다' : '복사하지 못했습니다');
   });
@@ -1663,7 +1714,7 @@ function boot(){
   const wd = ['일','월','화','수','목','금','토'][n.wd];
   $('#dateLine').textContent = n.y + '년 ' + (n.m+1) + '월 ' + n.d + '일 ' + wd + '요일 · KST';
   setTime(n.h*60 + n.mi, {silent:true});
-  setSnow(state.snow); setCloud(state.cloud); setLightsLayer(state.lights); setStars(state.stars);
+  setSnow(state.snow); setCloud(state.cloud); setLightsLayer(state.lights); setStars(state.stars); setBld(state.bld);
   renderPlaces(); renderRoutes();
   bindUI();
   bindRail();
