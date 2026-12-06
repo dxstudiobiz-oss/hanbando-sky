@@ -574,7 +574,7 @@ const map = new maplibregl.Map({
       }}
     ]
   },
-  center:[128.45,37.38], zoom:10.6, pitch:79, bearing:318,
+  center:[128.42,38.02], zoom:11.2, pitch:80, bearing:320,
   maxPitch:85, minZoom:3.1, maxZoom:16,
   attributionControl:false, fadeDuration:0,
   renderWorldCopies:false,
@@ -1518,9 +1518,16 @@ function bindUI(){
    16. boot
    ========================================================= */
 function initCamera(){
-  if(applyShareUrl()) return;
   const n = nowKST();
   setTime(n.h*60 + n.mi, {silent:true});
+  if(applyShareUrl()) return;
+  // cinematic opening: wide peninsula -> dive into the mountains
+  const target = {center:[128.42,38.02], zoom:11.2, pitch:80, bearing:320};
+  map.jumpTo({center:[127.9,36.6], zoom:5.0, pitch:22, bearing:340});
+  setTimeout(() => {
+    map.flyTo({center:target.center, zoom:target.zoom, pitch:target.pitch, bearing:target.bearing,
+               duration:6200, essential:true, curve:1.42});
+  }, 900);
 }
 
 function boot(){
