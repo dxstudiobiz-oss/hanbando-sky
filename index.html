@@ -34,7 +34,7 @@
   .maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{display:none!important}
 
   /* ---------- effects layers ---------- */
-  .fx{position:fixed;inset:0;pointer-events:none}
+  .fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
   #fx-sky{z-index:1}
   #fx-night{background:#08131f;mix-blend-mode:multiply;opacity:0;z-index:2}
   #fx-moon{background:linear-gradient(180deg,rgba(120,160,220,.18),rgba(90,130,190,.02) 55%,transparent);mix-blend-mode:screen;opacity:0;z-index:3}
@@ -505,6 +505,11 @@ const CITIES = [
   ['뉴욕',40.7128,-74.0060,1.00],['로스앤젤레스',34.0522,-118.2437,.94],['샌프란시스코',37.7749,-122.4194,.62],
   ['시카고',41.8781,-87.6298,.62],['토론토',43.6532,-79.3832,.52],['멕시코시티',19.4326,-99.1332,.72],
   ['상파울루',-23.5505,-46.6333,.80],['부에노스아이레스',-34.6037,-58.3816,.52],['리마',-12.0464,-77.0428,.32],
+  /* 도심 광휘 — 도시 프리셋(줌 14)에서도 야경 불빛이 보이도록 */
+  ['서울·종로',37.5704,126.9920,.52],['서울·강남',37.4979,127.0276,.46],['서울·잠실',37.5145,127.1059,.44],['서울·영등포',37.5172,126.9069,.30],
+  ['도쿄·신주쿠',35.6938,139.7034,.52],['도쿄·시부야',35.6580,139.7016,.44],['도쿄·마루노우치',35.6812,139.7671,.40],
+  ['뉴욕·미드타운',40.7484,-73.9857,.52],['뉴욕·다운타운',40.7061,-74.0104,.38],
+  ['파리·오페라',48.8709,2.3317,.44],['파리·루브르',48.8606,2.3376,.34],
   /* 오세아니아 · 아프리카 */
   ['시드니',-33.8688,151.2093,.56],['멜버른',-37.8136,144.9631,.42],
   ['카이로',30.0444,31.2357,.66],['요하네스버그',-26.2041,28.0473,.34],['나이로비',-1.2921,36.8219,.26]
@@ -1050,28 +1055,44 @@ function drawLights(t){
   const n = clamp(sunState.night*1.02 + sunState.dusk*.30 - .06, 0, 1) * state.lights;
   if(n <= .015 || !mapReady) return;
   const z = map.getZoom();
-  cxLights.globalCompositeOperation = 'lighter';
+  const pitch = map.getPitch();
+  /* 지평선 y: pitch가 클수록 화면 위쪽으로 올라온다 (세로 화각 36.87° → 초점거리 1.5H) */
+  const horizonY = H*0.5 - 1.5*H*Math.tan(Math.max(0, 90 - pitch)*RAD);
+  const fadeStart = horizonY + H*0.02;   /* 지평선 바로 아래 */
+  const fadeFull  = horizonY + H*0.30;   /* 여기부터 원래 밝기 */
+  const ctr = map.getCenter(), brg = map.getBearing();
+  cxLights.globalCompositeOperation = 'screen';
+  lightsDrawn = 0;
   for(const [name, lat, lng, w] of CITIES){
+    /* 카메라 뒤쪽(지평선 너머) 도시는 투영이 뒤집혀 하늘로 튀므로 그리지 않는다 */
+    const distKm = routeDistance({lat:ctr.lat, lng:ctr.lng}, {lat, lng});
+    const rel = distKm > 1 ? ((headingBetween({lat:ctr.lat, lng:ctr.lng}, {lat, lng}) - brg + 540) % 360) - 180 : 0;
+    const behind = 1 - smooth(72, 90, Math.abs(rel));
+    if(behind <= .01) continue;
     const p = map.project([lng,lat]);
     if(p.x < -80 || p.x > W+80 || p.y < -80 || p.y > H+80) continue;
-    const r = clamp(w * (3.8 + Math.max(0, z-4)*2.2), 2.4, 20);
-    const g = cxLights.createRadialGradient(p.x,p.y,0,p.x,p.y,r*2.2);
-    const a = n * clamp(.42 + w*.72, .26, 1);
+    /* 지평선·원거리 감쇠: 수평선 쪽으로 갈수록 작고 흐리게 */
+    const near = smooth(fadeStart, fadeFull, p.y) * behind;
+    if(near <= .02) continue;
+    const r = clamp(w * (4.0 + Math.max(0, z-4)*2.45), 2.6, 22) * (.58 + .42*near);
+    const a = n * clamp(.42 + w*.72, .26, 1) * Math.pow(near, 1.3);
+    lightsDrawn++;
     if(w > .35){
-      const gr = r*5.5;
+      const gr = r*3.0;
       const ggg = cxLights.createRadialGradient(p.x,p.y,0,p.x,p.y,gr);
-      ggg.addColorStop(0, 'rgba(255,186,120,' + (a*.26).toFixed(3) + ')');
+      ggg.addColorStop(0, 'rgba(255,186,120,' + (a*.11).toFixed(3) + ')');
       ggg.addColorStop(1, 'rgba(255,150,90,0)');
       cxLights.fillStyle = ggg;
       cxLights.beginPath(); cxLights.arc(p.x,p.y,gr,0,6.2832); cxLights.fill();
     }
-    g.addColorStop(0, 'rgba(255,214,160,' + (a*.9).toFixed(3) + ')');
-    g.addColorStop(.24,'rgba(255,178,116,' + (a*.30).toFixed(3) + ')');
+    const g = cxLights.createRadialGradient(p.x,p.y,0,p.x,p.y,r*2.2);
+    g.addColorStop(0, 'rgba(255,214,160,' + (a*.74).toFixed(3) + ')');
+    g.addColorStop(.26,'rgba(255,178,116,' + (a*.24).toFixed(3) + ')');
     g.addColorStop(1, 'rgba(255,140,80,0)');
     cxLights.fillStyle = g;
     cxLights.beginPath(); cxLights.arc(p.x,p.y,r*2.2,0,6.2832); cxLights.fill();
-    cxLights.fillStyle = 'rgba(255,250,238,' + Math.min(1,a*1.25).toFixed(3) + ')';
-    cxLights.beginPath(); cxLights.arc(p.x,p.y,Math.max(.9, r*0.16), 0, 6.2832); cxLights.fill();
+    cxLights.fillStyle = 'rgba(255,250,238,' + Math.min(1,a*.95).toFixed(3) + ')';
+    cxLights.beginPath(); cxLights.arc(p.x,p.y,Math.max(.9, r*0.15), 0, 6.2832); cxLights.fill();
   }
   cxLights.globalCompositeOperation = 'source-over';
 }
