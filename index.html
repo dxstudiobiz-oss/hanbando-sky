@@ -520,11 +520,11 @@ async function snowTile(z,x,y){
       if(e < 560) continue;
       const n1 = (((x*73856093) ^ (y*19349663) ^ (j*19349663)) & 255) / 255;
       const n2 = ((((j&31)*83492791) ^ (x*2654435761) ^ (y*40503)) & 255) / 255;
-      const lo = 690 + n2*180, hi = 1430 + n2*240;
+      const lo = 760 + n2*200, hi = 1560 + n2*260;
       let t = (e - lo) / (hi - lo);
       if(t <= 0) continue;
       if(t > 1) t = 1;
-      const a = t*t*(3-2*t) * (0.68 + 0.32*n1) * 0.86;
+      const a = Math.pow(t,1.4) * (0.55 + 0.45*n1) * 0.62;
       if(a <= 0.012) continue;
       const o = j*4;
       img.data[o] = 246; img.data[o+1] = 249; img.data[o+2] = 255; img.data[o+3] = (a*255)|0;
