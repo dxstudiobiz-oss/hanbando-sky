@@ -569,7 +569,7 @@ async function snowTile(z,x,y){
       /* smooth, tile-consistent snowline wobble in global DEM pixels */
       const gxp = x*N + ex, gyp = y*N + ey;
       const wob = Math.sin(gxp*0.017) * Math.cos(gyp*0.013) * 0.5 + Math.sin(gxp*0.0041 + gyp*0.0037) * 0.5;
-      let t = (e - (900 + wob*120)) / 220;
+      let t = (e - (900 + wob*120)) / 160;
       if(t <= 0) continue;
       if(t > 1) t = 1;
       /* slope shading from the DEM: NW-facing ridges read bright, gullies dimmer */
@@ -583,12 +583,15 @@ async function snowTile(z,x,y){
       const high  = clamp((e - 2500)/350, 0, 1);
       t *= 0.22 + 0.78 * Math.max(ridge, high);
       if(t <= 0.02) continue;
-      const grain = 0.92 + 0.08 * (((gxp*2654435761 ^ gyp*40503) >>> 7) & 63) / 63;
-      const shade = clamp(0.95 + (gx*0.42 + gy*0.34) * 0.00080, 0.82, 1.02) * (1 - clamp((rel-260)/1400, 0, 0.14)) * grain;
-      const a = Math.min(0.96, Math.pow(t,0.45) * 0.96 * shade);
+      const grain = 0.96 + 0.04 * (((gxp*2654435761 ^ gyp*40503) >>> 7) & 63) / 63;
+      /* hillshade 작은 태양고도 모델: 눈 표면의 능선을 드러내기 */
+      const zs = 480 * Math.pow(2, 9 - z);
+      const illum = (0.62*gx + 0.62*gy + 0.72*zs) / Math.sqrt(gx*gx + gy*gy + zs*zs);
+      const shade = clamp(1 + (illum - 0.72) * 1.45, 0.46, 1.20) * grain;
+      const a = Math.min(0.93, Math.pow(t,0.50) * 0.93 * shade);
       if(a <= 0.012) continue;
       const o = j*4;
-      img.data[o] = 238; img.data[o+1] = 243; img.data[o+2] = 252; img.data[o+3] = (a*255)|0;
+      img.data[o] = 248; img.data[o+1] = 251; img.data[o+2] = 255; img.data[o+3] = (a*255)|0;
     }
     sx.putImageData(img,0,0);
   }
