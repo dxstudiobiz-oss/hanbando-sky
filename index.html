@@ -267,7 +267,7 @@
   <div class="row"><span class="k">방위</span><span class="v" id="hudHdg">0<small>°</small></span></div>
   <hr>
   <div class="row"><span class="k">이륙 후</span><span class="v" id="hudElapsed">00:00</span></div>
-  <div class="data" id="hudData">Data: Copernicus · AWS Terrain · Open-Meteo</div>
+  <div class="data" id="hudData">Data: Esri · AWS Terrain · Open-Meteo</div>
 </aside>
 
 <div id="tourPill"><span id="tourTxt">자동 감상</span><div class="bar"><i id="tourBar"></i></div><button id="tourStop">멈춤</button></div>
@@ -329,7 +329,7 @@
       <div class="label" style="margin-top:14px">보이는 방식</div>
       <ul>
         <li><b>지형</b> — AWS Terrain Tiles(STRM) 고도 데이터로 실제 산맥의 기복을 3D로 세웠습니다.</li>
-        <li><b>영상</b> — Copernicus Sentinel-2 위성 모자이크(EOX)를 지형 위에 입혔습니다.</li>
+        <li><b>영상</b> — Esri World Imagery 위성·항공 영상을 지형 위에 입혔습니다.</li>
         <li><b>적설</b> — 고도에 따라 눈이 앉는 높이를 계산해 산줄기부터 하얗게 덮습니다. 강도는 직접 조절할 수 있습니다.</li>
         <li><b>날씨</b> — Open-Meteo의 현재 기온·운량·적설깊이를 읽어 처음 상태에 반영합니다. 관측 지점은 서울·설악산·백두산·한라산·독도.</li>
         <li><b>빛</b> — 태양 위치를 계산해 하늘색·대기·그림자 방향을 시각에 맞춰 바꿉니다. 도시 불빛과 별은 밤에만 나타납니다.</li>
@@ -337,7 +337,7 @@
       </ul>
       <div class="label" style="margin-top:16px">출처</div>
       <div class="srcGrid">
-        <div><b>Copernicus</b>Sentinel-2 cloudless (EOX)</div>
+        <div><b>Esri</b>World Imagery</div>
         <div><b>AWS Open Data</b>Terrain Tiles (STRM)</div>
         <div><b>Open-Meteo</b>현재 기상 관측</div>
         <div><b>MapLibre GL JS</b>3D 지도 엔진</div>
@@ -374,7 +374,7 @@
   <button class="dockBtn" data-panel="share"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11L15.8 7M8.2 13l7.6 4"/></svg><span>공유</span></button>
 </nav>
 
-<div id="credit">© ONNURI · Copernicus Sentinel-2 · AWS · Open-Meteo</div>
+<div id="credit">© ONNURI · Esri · AWS · Open-Meteo</div>
 <div id="toast"></div>
 
 <div id="intro"><div class="in">
@@ -580,8 +580,8 @@ const map = new maplibregl.Map({
   style: {
     version: 8,
     sources: {
-      sat: { type:'raster', tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg'],
-             tileSize:256, minzoom:0, maxzoom:14, attribution:'EOX · Copernicus Sentinel-2' },
+      sat: { type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+             tileSize:256, minzoom:0, maxzoom:16, attribution:'Esri, Maxar, Earthstar Geographics' },
       snow: { type:'raster', tiles:['snowlayer://{z}/{x}/{y}'], tileSize:256, minzoom:3, maxzoom:12, attribution:'AWS Terrain Tiles' },
       dem: { type:'raster-dem', tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
              encoding:'terrarium', tileSize:256, minzoom:0, maxzoom:13, attribution:'AWS Terrain Tiles' }
