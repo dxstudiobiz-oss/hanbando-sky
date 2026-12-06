@@ -471,53 +471,63 @@ const state = {
    3. tile protocols: satellite+snow composite
    ========================================================= */
 const tileCache = new Map();
-const demCache = new Map();
-
 function cacheSet(map, k, v, max){ if(map.size > max){ const first = map.keys().next().value; map.delete(first); } map.set(k,v); }
 
-function demTile(z,x,y){
-  const k = z + '/' + x + '/' + y;
-  if(demCache.has(k)) return demCache.get(k);
-  const p = (async()=>{
-    try{
-      const r = await fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + z + '/' + x + '/' + y + '.png', {mode:'cors'});
-      if(!r.ok) return null;
-      const bmp = await createImageBitmap(await r.blob());
-      const c = new OffscreenCanvas(256,256), cx = c.getContext('2d');
-      cx.drawImage(bmp,0,0,256,256);
-      const d = cx.getImageData(0,0,256,256).data;
-      const e = new Int16Array(65536);
-      for(let i=0,j=0;i<d.length;i+=4,j++) e[j] = Math.round(d[i]*256 + d[i+1] + d[i+2]/256 - 32768);
-      return e;
-    }catch(err){ return null; }
-  })();
-  cacheSet(demCache,k,p,220);
-  return p;
-}
+/* snow tiles are generated off the main thread so map panning stays smooth */
+const SNOW_WORKER_SRC = [
+"self.onmessage = async (ev) => {",
+"  const d = ev.data;",
+"  try{",
+"    const r = await fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + d.z + '/' + d.x + '/' + d.y + '.png', {mode:'cors'});",
+"    let elev = null;",
+"    if(r.ok){",
+"      const bmp = await createImageBitmap(await r.blob());",
+"      const c = new OffscreenCanvas(256,256), cx = c.getContext('2d');",
+"      cx.drawImage(bmp,0,0,256,256);",
+"      const px = cx.getImageData(0,0,256,256).data;",
+"      elev = new Int16Array(65536);",
+"      for(let i=0,j=0;i<px.length;i+=4,j++) elev[j] = Math.round(px[i]*256 + px[i+1] + px[i+2]/256 - 32768);",
+"    }",
+"    const cv = new OffscreenCanvas(256,256), c2 = cv.getContext('2d');",
+"    const img = c2.createImageData(256,256);",
+"    if(elev){",
+"      for(let j=0;j<65536;j++){",
+"        const e = elev[j];",
+"        if(e < 560) continue;",
+"        const n1 = (((d.x*73856093) ^ (d.y*19349663) ^ (j*19349663)) & 255) / 255;",
+"        const n2 = ((((j&31)*83492791) ^ (d.x*2654435761) ^ (d.y*40503)) & 255) / 255;",
+"        const lo = 600 + n2*220, hi = 1420 + n2*300;",
+"        let t = (e - lo) / (hi - lo); if(t < 0) continue; if(t > 1) t = 1;",
+"        const a = t*t*(3-2*t) * (0.80 + 0.20*n1) * 0.94;",
+"        if(a <= 0.012) continue;",
+"        const o = j*4;",
+"        img.data[o] = 246; img.data[o+1] = 249; img.data[o+2] = 255; img.data[o+3] = (a*255)|0;",
+"      }",
+"      c2.putImageData(img,0,0);",
+"    }",
+"    const blob = await cv.convertToBlob({type:'image/png'});",
+"    const buf = await blob.arrayBuffer();",
+"    self.postMessage({id:d.id, buf}, [buf]);",
+"  }catch(err){ self.postMessage({id:d.id, buf:null}); }",
+"};"
+].join('\n');
 
-// snow overlay tile: white with alpha from elevation
-async function snowTile(z,x,y){
-  const elev = await demTile(z,x,y);
-  const cv = new OffscreenCanvas(256,256), cx = cv.getContext('2d');
-  const img = cx.createImageData(256,256);
-  if(elev){
-    for(let j=0;j<65536;j++){
-      const e = elev[j];
-      if(e < 560) continue;
-      const n1 = (((x*73856093) ^ (y*19349663) ^ (j*19349663)) & 255) / 255;
-      const n2 = ((((j&31)*83492791) ^ (x*2654435761) ^ (y*40503)) & 255) / 255;
-      const lo = 600 + n2*220;
-      const hi = 1420 + n2*300;
-      const t = clamp((e - lo) / (hi - lo), 0, 1);
-      const a = t*t*(3-2*t) * (0.80 + 0.20*n1) * 0.94;
-      if(a <= 0.012) continue;
-      const o = j*4;
-      img.data[o] = 246; img.data[o+1] = 249; img.data[o+2] = 255; img.data[o+3] = (a*255)|0;
-    }
-    cx.putImageData(img,0,0);
-  }
-  const blob = await cv.convertToBlob({type:'image/png'});
-  return await blob.arrayBuffer();
+let snowWorker = null, snowSeq = 0;
+const snowPending = new Map();
+function ensureSnowWorker(){
+  if(snowWorker) return snowWorker;
+  try{
+    const blob = new Blob([SNOW_WORKER_SRC], {type:'text/javascript'});
+    snowWorker = new Worker(URL.createObjectURL(blob));
+    snowWorker.onmessage = (ev) => {
+      const p = snowPending.get(ev.data.id);
+      if(!p) return;
+      snowPending.delete(ev.data.id);
+      p(ev.data.buf);
+    };
+    snowWorker.onerror = () => { snowWorker = null; };
+  }catch(e){ snowWorker = null; }
+  return snowWorker;
 }
 
 async function satTile(z,x,y){
@@ -531,10 +541,23 @@ maplibregl.addProtocol('snowlayer', async (req) => {
   if(!m) throw new Error('bad tile ' + req.url);
   const z = +m[1], x = +m[2], y = +m[3];
   const key = 'S' + z + '/' + x + '/' + y;
-  if(tileCache.has(key)) return {data: tileCache.get(key)};
-  const data = await snowTile(z,x,y);
-  cacheSet(tileCache, key, data, 260);
-  return {data};
+  if(tileCache.has(key)) return {data: tileCache.get(key).slice(0)};
+  const w = ensureSnowWorker();
+  let buf = null;
+  if(w){
+    buf = await new Promise(resolve => {
+      const id = ++snowSeq;
+      snowPending.set(id, resolve);
+      w.postMessage({id, z, x, y});
+      setTimeout(() => { if(snowPending.has(id)){ snowPending.delete(id); resolve(null); } }, 9000);
+    });
+  }
+  if(!buf){
+    // 1x1 transparent png while the tile is unavailable
+    buf = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), c=>c.charCodeAt(0)).buffer;
+  }
+  cacheSet(tileCache, key, buf, 300);
+  return {data: buf.slice(0)};
 });
 
 // satellite tiles served through a protocol as well so we can gracefully fall back
@@ -543,14 +566,14 @@ maplibregl.addProtocol('satlayer', async (req) => {
   if(!m) throw new Error('bad tile ' + req.url);
   const z = +m[1], x = +m[2], y = +m[3];
   const key = 'T' + z + '/' + x + '/' + y;
-  if(tileCache.has(key)) return {data: tileCache.get(key)};
+  if(tileCache.has(key)) return {data: tileCache.get(key).slice(0)};
   let buf = null;
   try{ const b = await satTile(z,x,y); if(b) buf = await b.arrayBuffer(); }catch(e){}
-  if(!buf){ // transparent 1px png
+  if(!buf){
     buf = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), c=>c.charCodeAt(0)).buffer;
   }
-  cacheSet(tileCache, key, buf, 260);
-  return {data: buf};
+  cacheSet(tileCache, key, buf, 300);
+  return {data: buf.slice(0)};
 });
 
 /* =========================================================
@@ -579,7 +602,7 @@ const map = new maplibregl.Map({
       }}
     ]
   },
-  center:[128.05,36.85], zoom:8.6, pitch:77, bearing:355,
+  center:[128.35,37.18], zoom:9.7, pitch:79, bearing:332,
   maxPitch:85, minZoom:3.1, maxZoom:16,
   attributionControl:false, fadeDuration:0,
   renderWorldCopies:false,
@@ -1429,15 +1452,21 @@ function hideIntro(){
 /* =========================================================
    14. frame loop
    ========================================================= */
-let lastWx = 0;
+let fxLast = 0, hudLast = 0;
 function frame(ts){
   if(state.flying) flightFrame(ts);
-  drawSky();
-  drawClouds(ts);
-  drawStarsNow(ts);
-  drawLights(ts);
-  drawCompass();
-  hudTick();
+  if(ts - fxLast > 38){
+    fxLast = ts;
+    drawSky();
+    drawClouds(ts);
+    drawStarsNow(ts);
+    drawLights(ts);
+  }
+  if(ts - hudLast > 90){
+    hudLast = ts;
+    drawCompass();
+    hudTick();
+  }
   if(state.autoTime && !state.flying){
     const dt = Math.min(1.5, (ts - (frame._last || ts))/1000);
     frame._acc = (frame._acc || 0) + dt;
