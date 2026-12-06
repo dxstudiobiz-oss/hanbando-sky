@@ -836,11 +836,11 @@ function drawStarsNow(t){
     const a = s.a * n * edge * tw * .9;
     if(a < .03) continue;
     cxStars.globalAlpha = a;
-    cxStars.fillStyle = s.r > 1.2 ? '#fff8ec' : '#e9f2ff';
-    cxStars.beginPath(); cxStars.arc(x, y, s.r, 0, 6.2832); cxStars.fill();
-    if(s.r > 1.4){
-      cxStars.globalAlpha = a*.30;
-      cxStars.beginPath(); cxStars.arc(x, y, s.r*3.4, 0, 6.2832); cxStars.fill();
+    cxStars.fillStyle = s.r > 1.2 ? '#fdf7ee' : '#e6efff';
+    cxStars.beginPath(); cxStars.arc(x, y, s.r*0.85, 0, 6.2832); cxStars.fill();
+    if(s.r > 1.7){
+      cxStars.globalAlpha = a*.16;
+      cxStars.beginPath(); cxStars.arc(x, y, s.r*2.4, 0, 6.2832); cxStars.fill();
     }
   }
   cxStars.globalAlpha = 1;
