@@ -497,42 +497,19 @@ function demTile(z,x,y){
 
 // snow overlay tile: white with alpha from elevation
 async function snowTile(z,x,y){
+  const elev = await demTile(z,x,y);
   const cv = new OffscreenCanvas(256,256), cx = cv.getContext('2d');
   const img = cx.createImageData(256,256);
-  const elev = await demTile(z,x,y);
   if(elev){
-    const alpha = new Float32Array(65536);
     for(let j=0;j<65536;j++){
       const e = elev[j];
-      if(e < 600) continue;
+      if(e < 560) continue;
       const n1 = (((x*73856093) ^ (y*19349663) ^ (j*19349663)) & 255) / 255;
-      const n2 = ((((j&15)*83492791) ^ (x*2654435761) ^ (y*40503)) & 255) / 255;
-      const lo = 340 + n2*200;
-      const hi = 1080 + n2*360;
+      const n2 = ((((j&31)*83492791) ^ (x*2654435761) ^ (y*40503)) & 255) / 255;
+      const lo = 600 + n2*220;
+      const hi = 1420 + n2*300;
       const t = clamp((e - lo) / (hi - lo), 0, 1);
-      alpha[j] = t*t*(3-2*t) * (0.66 + 0.34*n1) * 0.96;
-    }
-    // 3x3 box blur, twice — soft snowline instead of per-pixel grain
-    const tmp = new Float32Array(65536);
-    for(let pass=0; pass<2; pass++){
-      for(let yy=0; yy<256; yy++){
-        const row = yy*256;
-        for(let xx=0; xx<256; xx++){
-          let s = 0, c = 0;
-          for(let dy=-1; dy<=1; dy++){
-            const ry = row + dy*256; if(ry < 0 || ry >= 65536) continue;
-            for(let dx=-1; dx<=1; dx++){
-              const rx = xx+dx; if(rx < 0 || rx > 255) continue;
-              s += alpha[ry+rx]; c++;
-            }
-          }
-          tmp[row+xx] = s/c;
-        }
-      }
-      alpha.set(tmp);
-    }
-    for(let j=0;j<65536;j++){
-      const a = alpha[j];
+      const a = t*t*(3-2*t) * (0.80 + 0.20*n1) * 0.94;
       if(a <= 0.012) continue;
       const o = j*4;
       img.data[o] = 246; img.data[o+1] = 249; img.data[o+2] = 255; img.data[o+3] = (a*255)|0;
@@ -595,7 +572,7 @@ const map = new maplibregl.Map({
       { id:'snow', type:'raster', source:'snow', paint:{'raster-opacity':state.snow,'raster-fade-duration':0,'raster-resampling':'linear'} },
       { id:'hill', type:'hillshade', source:'dem', paint:{
           'hillshade-illumination-direction':300,
-          'hillshade-exaggeration':.42,
+          'hillshade-exaggeration':.52,
           'hillshade-shadow-color':'rgba(10,14,20,.42)',
           'hillshade-highlight-color':'rgba(255,255,255,.10)',
           'hillshade-accent-color':'rgba(0,0,0,.22)'
@@ -614,7 +591,7 @@ let mapReady = false, cameraInit = false;
 function wakeMap(){
   if(mapReady) return;
   mapReady = true;
-  try{ map.setTerrain({source:'dem', exaggeration:1.32}); }catch(e){}
+  try{ map.setTerrain({source:'dem', exaggeration:1.45}); }catch(e){}
   applySky();
   if(!cameraInit){ cameraInit = true; initCamera(); }
   markSunTimes(); buildRailGradient();
@@ -924,9 +901,9 @@ function drawClouds(t){
     const p = map.project([lng, lat]);
     let r = (c.r*1000)/mpp;
     if(r < 6) continue;
-    r = Math.min(r, 780);
+    r = Math.min(r, 520);
     if(p.x < -r*1.4 || p.x > W + r*1.4 || p.y < -r*1.2 || p.y > H + r) continue;
-    const a = dens * c.a * zoomFade * (n>.55 ? .5 : .72) * .42;
+    const a = dens * c.a * zoomFade * (n>.55 ? .42 : .55) * .26;
     if(a < .012) continue;
     const w = r*2.5, h = r*1.55;
     cxClouds.save();
