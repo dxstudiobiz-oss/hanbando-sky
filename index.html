@@ -29,6 +29,7 @@
     -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:-0.01em}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
   #map{position:fixed;inset:0;background:#070a0e}
+  #map .maplibregl-canvas{filter:saturate(1.06) contrast(1.03)}
   .maplibregl-canvas{outline:none}
   .maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{display:none!important}
 
@@ -500,17 +501,41 @@ async function snowTile(z,x,y){
   const img = cx.createImageData(256,256);
   const elev = await demTile(z,x,y);
   if(elev){
+    const alpha = new Float32Array(65536);
     for(let j=0;j<65536;j++){
       const e = elev[j];
-      if(e < 420) continue;
-      const n = (((x*73856093) ^ (y*19349663) ^ (j*83492791)) & 1023) / 1023;
-      const lo = 430 + n*240;
-      const hi = 1250 + n*420;
-      let a = (e - lo) / (hi - lo);
-      if(a <= 0) continue;
-      a = a*a*(3-2*a) * .9;
+      if(e < 600) continue;
+      const n1 = (((x*73856093) ^ (y*19349663) ^ (j*19349663)) & 255) / 255;
+      const n2 = ((((j&15)*83492791) ^ (x*2654435761) ^ (y*40503)) & 255) / 255;
+      const lo = 820 + n2*220;
+      const hi = 1720 + n2*260;
+      const t = clamp((e - lo) / (hi - lo), 0, 1);
+      alpha[j] = t*t*(3-2*t) * (0.62 + 0.38*n1) * 0.94;
+    }
+    // 3x3 box blur, twice — soft snowline instead of per-pixel grain
+    const tmp = new Float32Array(65536);
+    for(let pass=0; pass<2; pass++){
+      for(let yy=0; yy<256; yy++){
+        const row = yy*256;
+        for(let xx=0; xx<256; xx++){
+          let s = 0, c = 0;
+          for(let dy=-1; dy<=1; dy++){
+            const ry = row + dy*256; if(ry < 0 || ry >= 65536) continue;
+            for(let dx=-1; dx<=1; dx++){
+              const rx = xx+dx; if(rx < 0 || rx > 255) continue;
+              s += alpha[ry+rx]; c++;
+            }
+          }
+          tmp[row+xx] = s/c;
+        }
+      }
+      alpha.set(tmp);
+    }
+    for(let j=0;j<65536;j++){
+      const a = alpha[j];
+      if(a <= 0.012) continue;
       const o = j*4;
-      img.data[o] = 244; img.data[o+1] = 248; img.data[o+2] = 255; img.data[o+3] = (a*255)|0;
+      img.data[o] = 246; img.data[o+1] = 249; img.data[o+2] = 255; img.data[o+3] = (a*255)|0;
     }
     cx.putImageData(img,0,0);
   }
@@ -577,7 +602,7 @@ const map = new maplibregl.Map({
       }}
     ]
   },
-  center:[127.75,37.95], zoom:6.35, pitch:52, bearing:-12,
+  center:[127.95,37.55], zoom:7.05, pitch:46, bearing:-14,
   maxPitch:85, minZoom:3.1, maxZoom:16,
   attributionControl:false, fadeDuration:0,
   renderWorldCopies:false,
@@ -585,17 +610,20 @@ const map = new maplibregl.Map({
 });
 map.getCanvas().style.outline = 'none';
 
-let mapReady = false;
-map.on('load', () => {
+let mapReady = false, cameraInit = false;
+function wakeMap(){
+  if(mapReady) return;
   mapReady = true;
-  try{
-    map.setTerrain({source:'dem', exaggeration:1.32});
-  }catch(e){ console.warn('terrain', e); }
+  try{ map.setTerrain({source:'dem', exaggeration:1.32}); }catch(e){}
   applySky();
-  setLights();
-  initCamera();
-  setTimeout(hideIntro, 700);
-});
+  if(!cameraInit){ cameraInit = true; initCamera(); }
+  markSunTimes(); buildRailGradient();
+  setTimeout(hideIntro, 400);
+}
+map.on('style.load', wakeMap);
+map.on('load', wakeMap);
+setTimeout(wakeMap, 2500);
+map.on('idle', () => { if(!document.getElementById('intro').classList.contains('gone')) hideIntro(); });
 map.on('error', e => { /* tile errors are non-fatal */ });
 
 /* =========================================================
@@ -667,13 +695,14 @@ function applySky(){
     map.setPaintProperty('hill','hillshade-shadow-color', rgb2css(hex2rgb(n>.5?'#050a12':'#101a26'), lerp(.40,.30,n)));
   }catch(e){}
   // css overlays
-  $('#fx-night').style.opacity = (n*0.86).toFixed(3);
-  $('#fx-moon').style.opacity = (n*0.55).toFixed(3);
-  const warm = clamp(sunState.golden*0.62 + sunState.dusk*0.55, 0, .78);
+  $('#fx-night').style.opacity = (n*0.82).toFixed(3);
+  $('#fx-moon').style.opacity = (n*0.5).toFixed(3);
+  const warm = clamp(sunState.golden*0.72 + sunState.dusk*0.62, 0, .8);
   const w = $('#fx-warm');
   w.style.opacity = warm.toFixed(3);
-  w.style.background = 'linear-gradient(to top,' + mix('#ff9a5c','#ff7956',sunState.dusk) + ' 0%,' +
-     'rgba(255,132,96,' + (0.34*warm+0.06).toFixed(2) + ') 26%,rgba(190,110,120,.16) 52%,rgba(80,70,120,.05) 76%,transparent 92%)';
+  const hy = clamp(horizonY()/H*100, 2, 96);
+  w.style.background = 'linear-gradient(to bottom, transparent ' + Math.max(0,hy-9).toFixed(1) + '%, ' +
+    'rgba(255,140,96,.20) ' + hy.toFixed(1) + '%, rgba(255,150,92,.52) 100%)';
 }
 
 /* =========================================================
@@ -744,58 +773,88 @@ function drawStarsNow(t){
   cxStars.globalAlpha = 1;
 }
 
+const CLOUD_SPRITES = [];
+let CLOUDS = [];
 function buildCloudTex(){
-  const S = 700;
-  const tones = [
-    {inner:'rgba(255,255,255,0.95)', out:'rgba(255,255,255,0)'},
-    {inner:'rgba(255,214,186,0.95)', out:'rgba(255,190,160,0)'},
-    {inner:'rgba(150,180,220,0.80)', out:'rgba(120,150,200,0)'}
-  ];
-  cloudTex = tones.map(tone => {
-    const c = document.createElement('canvas'); c.width = c.height = S;
+  CLOUD_SPRITES.length = 0;
+  for(let k=0;k<4;k++){
+    const S = 300, c = document.createElement('canvas'); c.width = c.height = S;
     const x = c.getContext('2d');
-    x.filter = 'blur(16px)';
-    let seed = 31;
+    let seed = 101 + k*371;
     const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
-    for(let i=0;i<46;i++){
-      const bx = rnd()*S, by = rnd()*S, r = S*(0.05 + rnd()*0.13);
-      const g = x.createRadialGradient(0,0,0,0,0,r);
-      g.addColorStop(0, tone.inner); g.addColorStop(.55, tone.inner.replace(/0\.\d+\)/, '0.38)')); g.addColorStop(1, tone.out);
-      x.fillStyle = g;
-      for(const ox of [-S,0,S]) for(const oy of [-S,0,S]){
-        x.save(); x.translate(bx+ox, by+oy); x.beginPath(); x.arc(0,0,r,0,6.2832); x.fill(); x.restore();
-      }
+    x.filter = 'blur(9px)';
+    const g = x.createRadialGradient(S/2,S/2,0,S/2,S/2,S*0.48);
+    g.addColorStop(0,'rgba(255,255,255,.92)');
+    g.addColorStop(.55,'rgba(255,255,255,.5)');
+    g.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0,0,S,S);
+    x.globalCompositeOperation = 'destination-out';
+    for(let i=0;i<10;i++){
+      const a = rnd()*6.2832, r = S*(.14+rnd()*.26);
+      const cx2 = S/2 + Math.cos(a)*S*(.18+rnd()*.22);
+      const cy2 = S/2 + Math.sin(a)*S*(.16+rnd()*.20);
+      const g2 = x.createRadialGradient(cx2,cy2,0,cx2,cy2,r);
+      g2.addColorStop(0,'rgba(0,0,0,.9)'); g2.addColorStop(1,'rgba(0,0,0,0)');
+      x.fillStyle = g2; x.beginPath(); x.arc(cx2,cy2,r,0,6.2832); x.fill();
     }
+    x.globalCompositeOperation = 'source-over';
     x.filter = 'none';
-    return c;
-  });
+    CLOUD_SPRITES.push(c);
+  }
+  CLOUDS = [];
+  let seed = 987;
+  const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  for(let i=0;i<30;i++){
+    CLOUDS.push({
+      lat: 33.2 + rnd()*9.6,
+      lng: 124.2 + rnd()*8.0,
+      r: 10 + rnd()*24,
+      a: .40 + rnd()*.55,
+      spr: i % 4,
+      rot: (rnd()-.5)*.7,
+      ph: rnd()*6.2832
+    });
+  }
 }
 
 function drawClouds(t){
   cxClouds.clearRect(0,0,W,H);
   const dens = state.cloud;
-  if(dens <= .015) return;
+  if(dens <= .02 || !CLOUD_SPRITES.length || !mapReady) return;
   const n = sunState.night;
-  const toneIdx = n > .62 ? 2 : (sunState.golden > .35 || sunState.dusk > .3 ? 1 : 0);
-  const tex = cloudTex[toneIdx];
-  if(!tex) return;
-  const baseA = dens * lerp(.42, .22, n) * lerp(1, 1.35, sunState.golden*.7);
-  const scale = Math.max(W,H)/620;
-  const bw = tex.width*scale, bh = tex.height*scale;
-  const drift = t*0.0000045;
-  const brg = mapReady ? map.getBearing() : 0;
-  const off = (brg/360)*bw*0.8 + (mapReady ? (map.getCenter().lng*30) : 0);
-  for(let i=0;i<2;i++){
-    const ox = ((drift*(i?1.6:1) + i*0.4)*bw + off) % bw - bw;
-    const oy = ((drift*(i?1.1:.7))*bh*0.5) % bh - bh*0.25;
-    cxClouds.globalAlpha = baseA * (i ? .72 : 1);
-    for(let gx=ox; gx<W+bw; gx+=bw){
-      for(let gy=oy; gy<H+bh; gy+=bh){
-        cxClouds.drawImage(tex, i? gx+bw*0.5 : gx, gy, bw, bh);
-      }
-    }
+  const z = map.getZoom();
+  const mpp = 40075016.686*Math.cos(map.getCenter().lat*RAD)/(512*Math.pow(2, z));
+  const warm = clamp(sunState.golden*.9 + sunState.dusk*.7, 0, 1);
+  const tint = n > .5 ? [150,172,205] : [255, 255 - warm*20, 255 - warm*40].map(v=>v);
+  const zoomFade = clamp(1.25 - Math.max(0, z-9)*.13, .22, 1);
+  const shift = map.getPitch()*0.9;
+  cxClouds.globalCompositeOperation = 'source-over';
+  for(const c of CLOUDS){
+    const lng = c.lng + Math.sin(t*0.00001 + c.ph)*0.06;
+    const lat = c.lat + Math.cos(t*0.000013 + c.ph)*0.04;
+    const p = map.project([lng, lat]);
+    let r = (c.r*1000)/mpp;
+    if(r < 6) continue;
+    r = Math.min(r, 780);
+    if(p.x < -r*1.4 || p.x > W + r*1.4 || p.y < -r*1.2 || p.y > H + r) continue;
+    const a = dens * c.a * zoomFade * (n>.5 ? .55 : .8) * .55;
+    if(a < .012) continue;
+    const w = r*2.5, h = r*1.55;
+    cxClouds.save();
+    cxClouds.translate(p.x, p.y - shift);
+    cxClouds.rotate(c.rot);
+    cxClouds.globalAlpha = Math.min(1, a);
+    // tint the white sprite
+    cxClouds.drawImage(CLOUD_SPRITES[c.spr], -w/2, -h/2, w, h);
+    cxClouds.restore();
   }
   cxClouds.globalAlpha = 1;
+  // keep the bottom UI readable
+  const mg = cxClouds.createLinearGradient(0, H*0.72, 0, H);
+  mg.addColorStop(0,'rgba(0,0,0,0)'); mg.addColorStop(1,'rgba(0,0,0,1)');
+  cxClouds.globalCompositeOperation = 'destination-out';
+  cxClouds.fillStyle = mg; cxClouds.fillRect(0, H*0.72, W, H*0.28);
+  cxClouds.globalCompositeOperation = 'source-over';
 }
 
 let lightsDrawn = 0;
@@ -861,7 +920,7 @@ function cameraAltitude(){
   const lat = map.getCenter().lat;
   const mpp = 40075016.686 * Math.abs(Math.cos(lat*RAD)) / (512 * Math.pow(2, map.getZoom()));
   const p = Math.max(map.getPitch(), 1)*RAD;
-  return Math.round(0.75 * h * mpp * Math.sin(p));
+  return Math.round(1.5 * h * mpp * Math.sin(p));
 }
 
 function hudTick(){
@@ -1300,8 +1359,9 @@ function frame(ts){
   drawCompass();
   hudTick();
   if(state.autoTime && !state.flying){
-    const step = (ts - (frame._last || ts)) / 1000 * (60/14); // 1 game-day ≈ 14s per hour? -> minutes per sec
-    setTime(state.minutes + Math.max(0, step*0.5), {silent:true});
+    const dt = Math.min(1.5, (ts - (frame._last || ts))/1000);
+    frame._acc = (frame._acc || 0) + dt;
+    if(frame._acc > 0.14){ setTime(state.minutes + frame._acc*7, {silent:true}); frame._acc = 0; }
   }
   if(state.tour){
     const t = state.tour;
