@@ -510,11 +510,13 @@ function demTile(z,x,y){
 
 async function snowTile(z,x,y){
   const elev = await demTile(z,x,y);
-  const cv = new OffscreenCanvas(256,256), cx = cv.getContext('2d');
-  const img = cx.createImageData(256,256);
+  const S = 128;
+  const small = new OffscreenCanvas(S,S), sx = small.getContext('2d');
+  const img = sx.createImageData(S,S);
   if(elev){
-    for(let j=0;j<65536;j++){
-      const e = elev[j];
+    for(let j=0;j<S*S;j++){
+      const ex = (j % S) * 2, ey = ((j/S)|0) * 2;
+      const e = elev[ey*256 + ex];
       if(e < 560) continue;
       const n1 = (((x*73856093) ^ (y*19349663) ^ (j*19349663)) & 255) / 255;
       const n2 = ((((j&31)*83492791) ^ (x*2654435761) ^ (y*40503)) & 255) / 255;
@@ -527,11 +529,31 @@ async function snowTile(z,x,y){
       const o = j*4;
       img.data[o] = 246; img.data[o+1] = 249; img.data[o+2] = 255; img.data[o+3] = (a*255)|0;
     }
-    cx.putImageData(img,0,0);
+    sx.putImageData(img,0,0);
   }
+  const cv = new OffscreenCanvas(256,256), cx = cv.getContext('2d');
+  cx.imageSmoothingEnabled = true;
+  cx.imageSmoothingQuality = 'high';
+  cx.drawImage(small, 0, 0, 256, 256);
   const blob = await cv.convertToBlob({type:'image/png'});
   return await blob.arrayBuffer();
 }
+
+/* keep the main thread breathing: two tiles at a time */
+let snowQueue = [], snowActive = 0;
+function snowTileQueued(z,x,y){
+  return new Promise(resolve => { snowQueue.push({z,x,y,resolve}); pumpSnow(); });
+}
+function pumpSnow(){
+  while(snowActive < 2 && snowQueue.length){
+    const job = snowQueue.shift();
+    snowActive++;
+    snowTile(job.z, job.x, job.y)
+      .catch(() => null)
+      .then(buf => { snowActive--; job.resolve(buf); setTimeout(pumpSnow, 20); });
+  }
+}
+
 
 maplibregl.addProtocol('snowlayer', async (req) => {
   const m = req.url.match(/^snowlayer:\/\/(\d+)\/(\d+)\/(\d+)/);
@@ -540,11 +562,13 @@ maplibregl.addProtocol('snowlayer', async (req) => {
   const key = 'S' + z + '/' + x + '/' + y;
   if(tileCache.has(key)) return {data: tileCache.get(key).slice(0)};
   let buf = null;
-  try{ buf = await snowTile(z,x,y); }catch(e){}
+  if(z >= 9){
+    try{ buf = await snowTileQueued(z,x,y); }catch(e){}
+  }
   if(!buf){
     buf = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mPgE1MAAAB6AEU6NQLZAAAAAElFTkSuQmCC'), c=>c.charCodeAt(0)).buffer;
   }
-  cacheSet(tileCache, key, buf, 300);
+  cacheSet(tileCache, key, buf, 400);
   return {data: buf.slice(0)};
 });
 
