@@ -554,7 +554,7 @@ maplibregl.addProtocol('snowlayer', async (req) => {
   }
   if(!buf){
     // 1x1 transparent png while the tile is unavailable
-    buf = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), c=>c.charCodeAt(0)).buffer;
+    buf = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mPgE1MAAAB6AEU6NQLZAAAAAElFTkSuQmCC'), c=>c.charCodeAt(0)).buffer;
   }
   cacheSet(tileCache, key, buf, 300);
   return {data: buf.slice(0)};
@@ -570,7 +570,7 @@ maplibregl.addProtocol('satlayer', async (req) => {
   let buf = null;
   try{ const b = await satTile(z,x,y); if(b) buf = await b.arrayBuffer(); }catch(e){}
   if(!buf){
-    buf = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), c=>c.charCodeAt(0)).buffer;
+    buf = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mPgE1MAAAB6AEU6NQLZAAAAAElFTkSuQmCC'), c=>c.charCodeAt(0)).buffer;
   }
   cacheSet(tileCache, key, buf, 300);
   return {data: buf.slice(0)};
@@ -1018,7 +1018,9 @@ function hudTick(){
   if(Math.abs(z - (hudTick._z || -99)) > 0.04){
     hudTick._z = z;
     const snowFade = clamp((z - 7.2)/2.2, 0, 1);
-    try{ map.setPaintProperty('snow','raster-opacity', state.snow*0.95*snowFade); }catch(e){}
+    try{
+      if(map.getLayer('snow')) map.setPaintProperty('snow','raster-opacity', state.snow*0.95*snowFade);
+    }catch(e){}
   }
   const c = map.getCenter();
   const brg = ((map.getBearing()%360)+360)%360;
@@ -1454,6 +1456,10 @@ function hideIntro(){
    ========================================================= */
 let fxLast = 0, hudLast = 0;
 function frame(ts){
+  requestAnimationFrame(frame);
+  try{ frameBody(ts); }catch(e){ /* keep the loop alive */ }
+}
+function frameBody(ts){
   if(state.flying) flightFrame(ts);
   if(ts - fxLast > 38){
     fxLast = ts;
@@ -1480,7 +1486,6 @@ function frame(ts){
     if(prog >= 1) tourStep();
   }
   frame._last = ts;
-  requestAnimationFrame(frame);
 }
 
 /* =========================================================
