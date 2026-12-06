@@ -6,20 +6,46 @@
 
 ## 기능
 
-- **3D 지형 + 위성영상** — AWS Terrain Tiles(STRM) 고도로 실제 산맥을 세우고, Copernicus Sentinel-2 위성 모자이크(EOX)를 입혔습니다. (MapLibre GL JS 4.7)
+- **3D 지형 + 위성영상** — Mapterhorn/Re:Earth Terrain 고도(DEM)로 실제 산맥을 세우고, Esri World Imagery 위성영상을 입혔습니다. (MapLibre GL JS 4.7)
 - **시각 슬라이더 (00:00–24:00)** — 태양 위치를 계산해 하늘색·대기·그림자 방향이 시각에 맞춰 바뀝니다. 일출·일몰 표시, 일몰 무렵 태양 광휘.
-- **적설/구름/도시 불빛/별빛 슬라이더** — 적설은 고도 데이터(DEM)로 산줄기부터 덮이고, 구름·불빛·별은 연출 레이어입니다.
-- **장소 프리셋** — 서울·한강, 설악산, 제주 한라산, 백두산, 독도. 높이 프리셋(산 가까이 / 비행기 / 우주).
-- **항로 비행** — 김포→제주, 서울→설악산, 김포→부산, 서울→독도 경로를 따라가는 카메라 비행과 HUD(고도·속도·위경도·방위·경과).
+- **적설/구름/도시 불빛/별빛 슬라이더** — 적설은 고도 데이터(DEM)로 산줄기부터 덮이고, 구름·불빛·별은 연출 레이어입니다. 도시 불빛은 한국·동북아·유럽·미주·오세아니아 주요 도시를 포함합니다(70여 곳).
+- **장소 프리셋** — 국내: 서울·한강, 설악산, 제주 한라산, 백두산, 독도. 세계: 후지산·도쿄, 스위스 알프스, 뉴욕 맨해튼, 파리·센강, 그랜드캐니언. 높이 프리셋(산 가까이 / 비행기 / 우주).
+- **항로 비행** — 김포→제주, 서울→설악산, 김포→부산, 서울→독도, 인천→도쿄, 인천→파리, 인천→뉴욕 경로를 따라가는 카메라 비행과 HUD(고도·속도·위경도·방위·경과).
 - **자동 감상** — 장면을 자동으로 넘기는 모드.
 - **공유** — 현재 위치·각도·시각이 담긴 URL.
+- **앱 임베드(WebView)** — `?embed=1` 로 열면 UI 없이 3D 뷰만 뜨고, `window.ONNURI` 로 앱에서 카메라·시각·항로를 제어할 수 있습니다.
+
+## 앱 임베드 API
+
+```
+https://dxstudiobiz-oss.github.io/hanbando-sky/?embed=1
+```
+
+`?embed=1` 또는 `?ui=minimal` — 헤더·독·패널·HUD 를 모두 숨기고 3D 뷰만 표시합니다.
+
+```js
+// 특정 좌표로 이동 (경도/위도 순서 아님!)
+ONNURI.flyTo(lat, lng, zoom, pitch, bearing);
+
+// 시각(자정 기준 분) 설정 — 0~1439
+ONNURI.setTime(minutes);
+
+// 두 좌표 사이 항로 비행
+ONNURI.flyRoute(fromLat, fromLng, toLat, toLng, { from:'인천', to:'파리', name:'인천 → 파리' });
+
+ONNURI.stop();      // 비행/자동감상 정지
+ONNURI.getState();  // { lat, lng, zoom, pitch, bearing, minutes, flying }
+ONNURI.ready;       // 지도 로드 여부 (boolean)
+```
+
+웹페이지(WebView) 쪽에서 `window.ONNURI.ready` 를 폴링하거나, `load` 이후 바로 호출하면 됩니다.
 
 ## 데이터
 
 | 용도 | 출처 |
 |---|---|
-| 지형(고도) | AWS Open Data — Terrain Tiles (STRM) |
-| 위성 영상 | Copernicus Sentinel-2 cloudless mosaic (EOX) |
+| 지형(고도) | Mapterhorn (Re:Earth Terrain) raster-dem |
+| 위성 영상 | Esri World Imagery |
 | 현재 기상 | Open-Meteo (기온·운량·적설깊이·풍속) |
 | 지도 엔진 | MapLibre GL JS 4.7 |
 

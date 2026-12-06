@@ -39,7 +39,7 @@
   #fx-night{background:#08131f;mix-blend-mode:multiply;opacity:0;z-index:2}
   #fx-moon{background:linear-gradient(180deg,rgba(120,160,220,.18),rgba(90,130,190,.02) 55%,transparent);mix-blend-mode:screen;opacity:0;z-index:3}
   #fx-warm{mix-blend-mode:screen;opacity:0;z-index:4;
-    background:linear-gradient(to top,rgba(255,146,84,.62),rgba(255,120,86,.34) 26%,rgba(190,110,120,.16) 52%,rgba(80,70,120,.05) 76%,transparent 92%)}
+    background:linear-gradient(to top,rgba(255,146,84,.30),rgba(255,120,86,.16) 26%,rgba(190,110,120,.07) 52%,transparent 76%)}
   #fx-clouds{z-index:5}
   #fx-stars{z-index:6}
   #fx-lights{z-index:7;mix-blend-mode:screen}
@@ -153,6 +153,8 @@
   .row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;text-align:left;transition:background .15s}
   .row:hover{background:rgba(255,255,255,.055)}
   .row.on{background:rgba(255,201,139,.10)}
+  #placeList .grpLbl{padding:11px 13px 5px;font-size:9px;letter-spacing:.20em;color:var(--dim);text-transform:uppercase;
+    background:linear-gradient(180deg,rgba(255,255,255,.05),transparent);border-top:1px solid var(--line-soft)}
   .row .ico{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;color:var(--accent);opacity:.9}
   .row .ico svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
   .row .txt{min-width:0;flex:1}
@@ -234,6 +236,10 @@
     #brand h1{font-size:18px}
     #chips{display:none}
   }
+  /* ---------- native app embed (?embed=1) ---------- */
+  body.embed #brand, body.embed #hud, body.embed #timebar, body.embed #dock,
+  body.embed #panel, body.embed #compassWrap, body.embed #credit,
+  body.embed #tourPill, body.embed #toast, body.embed #intro{display:none!important}
 </style>
 </head>
 <body>
@@ -267,7 +273,7 @@
   <div class="row"><span class="k">방위</span><span class="v" id="hudHdg">0<small>°</small></span></div>
   <hr>
   <div class="row"><span class="k">이륙 후</span><span class="v" id="hudElapsed">00:00</span></div>
-  <div class="data" id="hudData">Data: Esri · AWS Terrain · Open-Meteo</div>
+  <div class="data" id="hudData">Data: Esri · Mapterhorn · Open-Meteo</div>
 </aside>
 
 <div id="tourPill"><span id="tourTxt">자동 감상</span><div class="bar"><i id="tourBar"></i></div><button id="tourStop">멈춤</button></div>
@@ -328,7 +334,7 @@
       <p>눈 덮인 산줄기, 하루 사이 바뀌는 빛, 밤이 되면 켜지는 도시의 불빛. 한반도의 오늘을 공중에서 내려다보는 작품입니다.</p>
       <div class="label" style="margin-top:14px">보이는 방식</div>
       <ul>
-        <li><b>지형</b> — AWS Terrain Tiles(STRM) 고도 데이터로 실제 산맥의 기복을 3D로 세웠습니다.</li>
+        <li><b>지형</b> — Mapterhorn(Re:Earth Terrain) 고도 데이터로 실제 산맥의 기복을 3D로 세웠습니다.</li>
         <li><b>영상</b> — Esri World Imagery 위성·항공 영상을 지형 위에 입혔습니다.</li>
         <li><b>적설</b> — 고도에 따라 눈이 앉는 높이를 계산해 산줄기부터 하얗게 덮습니다. 강도는 직접 조절할 수 있습니다.</li>
         <li><b>날씨</b> — Open-Meteo의 현재 기온·운량·적설깊이를 읽어 처음 상태에 반영합니다. 관측 지점은 서울·설악산·백두산·한라산·독도.</li>
@@ -338,7 +344,7 @@
       <div class="label" style="margin-top:16px">출처</div>
       <div class="srcGrid">
         <div><b>Esri</b>World Imagery</div>
-        <div><b>AWS Open Data</b>Terrain Tiles (STRM)</div>
+        <div><b>Mapterhorn</b>Re:Earth Terrain (raster-dem)</div>
         <div><b>Open-Meteo</b>현재 기상 관측</div>
         <div><b>MapLibre GL JS</b>3D 지도 엔진</div>
       </div>
@@ -374,7 +380,7 @@
   <button class="dockBtn" data-panel="share"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11L15.8 7M8.2 13l7.6 4"/></svg><span>공유</span></button>
 </nav>
 
-<div id="credit">© ONNURI · Esri · AWS · Open-Meteo</div>
+<div id="credit">© ONNURI · Esri · Mapterhorn · Open-Meteo</div>
 <div id="toast"></div>
 
 <div id="intro"><div class="in">
@@ -429,26 +435,44 @@ function mixHex(a,b,t){ const A=parseColor(a), B=parseColor(b); return rgb2hex([
    1. places / routes
    ========================================================= */
 const PLACES = [
-  {id:'seoul',  name:'서울 · 한강',  sub:'도심과 강줄기, 가장 밝은 밤', lat:37.5520, lng:126.9900, zoom:11.0, pitch:78, bearing:-18, ico:'city'},
-  {id:'seorak', name:'설악산',       sub:'1,708 m · 백두대간의 끝',      lat:38.1190, lng:128.4650, zoom:10.9, pitch:80, bearing:-40, ico:'mnt'},
-  {id:'halla',  name:'제주 한라산',  sub:'1,947 m · 화산이 만든 섬',     lat:33.3610, lng:126.5290, zoom:10.8, pitch:78, bearing:25,  ico:'mnt'},
-  {id:'baekdu', name:'백두산',       sub:'2,744 m · 천지',               lat:42.0030, lng:128.0570, zoom:10.6, pitch:79, bearing:-8,  ico:'mnt'},
-  {id:'dokdo',  name:'독도',         sub:'동해 끝, 87.4 m',              lat:37.2420, lng:131.8660, zoom:11.4, pitch:70, bearing:8,   ico:'isle'}
+  {id:'seoul',  name:'서울 · 한강',  sub:'도심과 강줄기, 가장 밝은 밤', lat:37.5520, lng:126.9900, zoom:10.6, pitch:70, bearing:-18, ico:'city',  g:'kr', mzoom:9.7,  mpitch:64, mbearing:-18},
+  {id:'seorak', name:'설악산',       sub:'1,708 m · 백두대간의 끝',      lat:38.1190, lng:128.4650, zoom:10.4, pitch:69, bearing:330, ico:'mnt',   g:'kr', mzoom:9.4,  mpitch:64, mbearing:330},
+  {id:'halla',  name:'제주 한라산',  sub:'1,947 m · 화산이 만든 섬',     lat:33.3610, lng:126.5290, zoom:10.4, pitch:69, bearing:25,  ico:'mnt',   g:'kr', mzoom:9.6,  mpitch:65, mbearing:25},
+  {id:'baekdu', name:'백두산',       sub:'2,744 m · 천지',               lat:42.0030, lng:128.0570, zoom:10.3, pitch:70, bearing:-8,  ico:'mnt',   g:'kr', mzoom:9.3,  mpitch:65, mbearing:-8},
+  {id:'dokdo',  name:'독도',         sub:'동해 끝, 87.4 m',              lat:37.2420, lng:131.8660, zoom:10.8, pitch:66, bearing:8,   ico:'isle',  g:'kr', mzoom:9.9,  mpitch:63, mbearing:8},
+  {id:'fuji',   name:'후지산 · 도쿄', sub:'3,776 m · 일본의 상징',        lat:35.3606, lng:138.7274, zoom:10.4, pitch:68, bearing:20,  ico:'mnt',   g:'world', mzoom:9.5, mpitch:64, mbearing:20},
+  {id:'alps',   name:'스위스 알프스', sub:'4,478 m · 마터호른',          lat:45.9763, lng:7.6586,  zoom:9.4,  pitch:66, bearing:235, ico:'mnt',   g:'world', mzoom:8.5, mpitch:62, mbearing:235},
+  {id:'nyc',    name:'뉴욕 맨하탄',   sub:'허드슨 강과 도심의 불빛',     lat:40.7549, lng:-73.9840, zoom:11.2, pitch:62, bearing:-30, ico:'city',  g:'world', mzoom:10.2, mpitch:58, mbearing:-30},
+  {id:'paris',  name:'파리 · 센강',   sub:'에펠탑과 센느 강',           lat:48.8584, lng:2.2945,  zoom:11.2, pitch:62, bearing:30,  ico:'city',  g:'world', mzoom:10.2, mpitch:58, mbearing:30},
+  {id:'canyon', name:'그랜드캐넌',    sub:'콜로라도 강이 깎은 협곡',     lat:36.1015, lng:-112.1129, zoom:10.6, pitch:66, bearing:180, ico:'mnt',   g:'world', mzoom:9.6, mpitch:64, mbearing:180}
 ];
 const HEIGHTS = {
-  close:{zoom:11.8, pitch:80, label:'산 가까이'},
-  plane:{zoom:12.2, pitch:82, label:'비행기'},
-  space:{zoom:4.4,  pitch:16, label:'우주'}
+  close:{zoom:11.2, pitch:73, mzoom:10.2, mpitch:68, label:'산 가까이'},
+  plane:{zoom:12.0, pitch:80, mzoom:11.0, mpitch:74, label:'비행기'},
+  space:{zoom:4.4,  pitch:16, mzoom:4.2,  mpitch:14, label:'우주'}
 };
+const isNarrow = () => window.innerWidth <= 820;
+function viewFor(p){
+  const m = isNarrow();
+  return {
+    zoom:    (m && p.mzoom  != null) ? p.mzoom  : p.zoom,
+    pitch:   (m && p.mpitch != null) ? p.mpitch : p.pitch,
+    bearing: (m && p.mbearing != null) ? p.mbearing : p.bearing
+  };
+}
 
 const ROUTES = [
   {id:'gmp-cju', from:'김포', to:'제주', name:'김포 → 제주', a:{lat:37.5583,lng:126.7906}, b:{lat:33.5113,lng:126.4930}, cruise:9800, baseSpeed:842},
   {id:'sel-sor', from:'서울', to:'설악산', name:'서울 → 설악산', a:{lat:37.5500,lng:126.9900}, b:{lat:38.1190,lng:128.4650}, cruise:6200, baseSpeed:680},
   {id:'gmp-pus', from:'김포', to:'부산', name:'김포 → 부산', a:{lat:37.5583,lng:126.7906}, b:{lat:35.1796,lng:129.0756}, cruise:8200, baseSpeed:790},
-  {id:'sel-dok', from:'서울', to:'독도', name:'서울 → 독도', a:{lat:37.5500,lng:126.9900}, b:{lat:37.2420,lng:131.8660}, cruise:10600, baseSpeed:860}
+  {id:'sel-dok', from:'서울', to:'독도', name:'서울 → 독도', a:{lat:37.5500,lng:126.9900}, b:{lat:37.2420,lng:131.8660}, cruise:10600, baseSpeed:860},
+  {id:'icn-nrt', from:'인천', to:'도쿄', name:'인천 → 도쿄', a:{lat:37.4602,lng:126.4407}, b:{lat:35.5494,lng:139.7798}, cruise:11200, baseSpeed:905},
+  {id:'icn-cdg', from:'인천', to:'파리', name:'인천 → 파리', a:{lat:37.4602,lng:126.4407}, b:{lat:49.0097,lng:2.5479},   cruise:11800, baseSpeed:930},
+  {id:'icn-jfk', from:'인천', to:'뉴욕', name:'인천 → 뉴욕', a:{lat:37.4602,lng:126.4407}, b:{lat:40.6413,lng:-73.7781}, cruise:12200, baseSpeed:940}
 ];
 
 const CITIES = [
+  /* 대한민국 */
   ['서울',37.5665,126.9780,1.00],['부산',35.1796,129.0756,.62],['인천',37.4563,126.7052,.52],
   ['대구',35.8714,128.6014,.46],['대전',36.3504,127.3845,.40],['광주',35.1595,126.8526,.38],
   ['울산',35.5384,129.3114,.32],['수원',37.2636,127.0286,.34],['창원',35.2281,128.6811,.24],
@@ -459,7 +483,27 @@ const CITIES = [
   ['함흥',39.9184,127.5364,.28],['청진',41.7956,129.7759,.22],['신의주',40.1006,124.3981,.18],
   ['개성',37.9708,126.5544,.12],['원산',39.1525,127.4436,.16],['남포',38.7333,125.4000,.14],
   ['혜산',41.4000,128.1800,.08],['강계',40.9700,126.5900,.08],['라선',42.2500,130.3000,.10],
-  ['경주',35.8562,129.2247,.14],['군산',35.9677,126.7369,.12]
+  ['경주',35.8562,129.2247,.14],['군산',35.9677,126.7369,.12],
+  /* 아시아 */
+  ['도쿄',35.6762,139.6503,1.00],['오사카',34.6937,135.5023,.74],['나고야',35.1815,136.9066,.50],
+  ['후쿠오카',33.5904,130.4017,.38],['삿포로',43.0618,141.3545,.30],['베이징',39.9042,116.4074,.96],
+  ['상하이',31.2304,121.4737,.92],['홍콩',22.3193,114.1694,.82],['타이베이',25.0330,121.5654,.56],
+  ['방콕',13.7563,100.5018,.72],['싱가포르',1.3521,103.8198,.70],['쿠알라룸푸르',3.1390,101.6869,.46],
+  ['자카르타',-6.2088,106.8456,.66],['마닐라',14.5995,120.9842,.50],['하노이',21.0278,105.8342,.40],
+  ['호치민',10.8231,106.6297,.44],['뉴델리',28.6139,77.2090,.78],['뭄바이',19.0760,72.8777,.66],
+  ['두바이',25.2048,55.2708,.62],['이스탄불',41.0082,28.9784,.70],['모스크바',55.7558,37.6173,.66],
+  /* 유럽 */
+  ['런던',51.5074,-0.1278,.92],['파리',48.8566,2.3522,.90],['베를린',52.5200,13.4050,.62],
+  ['로마',41.9028,12.4964,.54],['마드리드',40.4168,-3.7038,.52],['암스테르담',52.3676,4.9041,.40],
+  ['프라하',50.0755,14.4378,.32],['비엔나',48.2082,16.3738,.32],['취리히',47.3769,8.5417,.24],
+  ['스톡홀름',59.3293,18.0686,.28],
+  /* 아메리카 */
+  ['뉴욕',40.7128,-74.0060,1.00],['로스앤젤레스',34.0522,-118.2437,.94],['샌프란시스코',37.7749,-122.4194,.62],
+  ['시카고',41.8781,-87.6298,.62],['토론토',43.6532,-79.3832,.52],['멕시코시티',19.4326,-99.1332,.72],
+  ['상파울루',-23.5505,-46.6333,.80],['부에노스아이레스',-34.6037,-58.3816,.52],['리마',-12.0464,-77.0428,.32],
+  /* 오세아니아 · 아프리카 */
+  ['시드니',-33.8688,151.2093,.56],['멜버른',-37.8136,144.9631,.42],
+  ['카이로',30.0444,31.2357,.66],['요하네스버그',-26.2041,28.0473,.34],['나이로비',-1.2921,36.8219,.26]
 ];
 
 /* =========================================================
@@ -486,21 +530,24 @@ const state = {
 const tileCache = new Map();
 function cacheSet(map, k, v, max){ if(map.size > max){ const first = map.keys().next().value; map.delete(first); } map.set(k,v); }
 
-/* snow tile: white alpha ramp from the terrarium DEM, generated on demand */
+/* snow tile: white alpha ramp from the DEM, generated on demand */
 const demCache = new Map();
+const DEM_URL = (z,x,y) => 'https://terrain.reearth.land/mapterhorn-egm08/mapbox/elevation/' + z + '/' + x + '/' + y + '.webp';
 function demTile(z,x,y){
   const k = z + '/' + x + '/' + y;
   if(demCache.has(k)) return demCache.get(k);
   const p = (async()=>{
     try{
-      const r = await fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + z + '/' + x + '/' + y + '.png', {mode:'cors'});
+      const r = await fetch(DEM_URL(z,x,y), {mode:'cors'});
       if(!r.ok) return null;
       const bmp = await createImageBitmap(await r.blob());
-      const c = new OffscreenCanvas(256,256), cx = c.getContext('2d');
-      cx.drawImage(bmp,0,0,256,256);
-      const px = cx.getImageData(0,0,256,256).data;
-      const e = new Int16Array(65536);
-      for(let i=0,j=0;i<px.length;i+=4,j++) e[j] = Math.round(px[i]*256 + px[i+1] + px[i+2]/256 - 32768);
+      const N = 512;
+      const c = new OffscreenCanvas(N,N), cx = c.getContext('2d');
+      cx.drawImage(bmp,0,0,N,N);
+      const px = cx.getImageData(0,0,N,N).data;
+      const e = new Int16Array(N*N);
+      /* mapbox terrain-rgb: -10000 + (r*65536 + g*256 + b)*0.1 */
+      for(let i=0,j=0;i<px.length;i+=4,j++) e[j] = Math.round(-10000 + (px[i]*65536 + px[i+1]*256 + px[i+2])*0.1);
       return e;
     }catch(err){ return null; }
   })();
@@ -510,24 +557,38 @@ function demTile(z,x,y){
 
 async function snowTile(z,x,y){
   const elev = await demTile(z,x,y);
-  const S = 128;
+  const S = 256;
   const small = new OffscreenCanvas(S,S), sx = small.getContext('2d');
   const img = sx.createImageData(S,S);
   if(elev){
+    const N = 512, ST = N / S;
     for(let j=0;j<S*S;j++){
-      const ex = (j % S) * 2, ey = ((j/S)|0) * 2;
-      const e = elev[ey*256 + ex];
-      if(e < 560) continue;
-      const n1 = (((x*73856093) ^ (y*19349663) ^ (j*19349663)) & 255) / 255;
-      const n2 = ((((j&31)*83492791) ^ (x*2654435761) ^ (y*40503)) & 255) / 255;
-      const lo = 760 + n2*200, hi = 1560 + n2*260;
-      let t = (e - lo) / (hi - lo);
+      const ex = (j % S) * ST, ey = ((j/S)|0) * ST;
+      const e = elev[ey*N + ex];
+      if(e < 480) continue;
+      /* smooth, tile-consistent snowline wobble in global DEM pixels */
+      const gxp = x*N + ex, gyp = y*N + ey;
+      const wob = Math.sin(gxp*0.017) * Math.cos(gyp*0.013) * 0.5 + Math.sin(gxp*0.0041 + gyp*0.0037) * 0.5;
+      let t = (e - (900 + wob*120)) / 220;
       if(t <= 0) continue;
       if(t > 1) t = 1;
-      const a = Math.pow(t,1.4) * (0.55 + 0.45*n1) * 0.62;
+      /* slope shading from the DEM: NW-facing ridges read bright, gullies dimmer */
+      const exL = Math.max(0, ex-ST), exR = Math.min(N-1, ex+ST);
+      const eyU = Math.max(0, ey-ST), eyD = Math.min(N-1, ey+ST);
+      const gx = elev[ey*N + exR] - elev[ey*N + exL];
+      const gy = elev[eyD*N + ex] - elev[eyU*N + ex];
+      const rel = Math.abs(gx) + Math.abs(gy);
+      /* keep snow on ridges and high summits, let flat lowlands stay bare */
+      const ridge = clamp((rel - 70)/240, 0, 1);
+      const high  = clamp((e - 2500)/350, 0, 1);
+      t *= 0.22 + 0.78 * Math.max(ridge, high);
+      if(t <= 0.02) continue;
+      const grain = 0.92 + 0.08 * (((gxp*2654435761 ^ gyp*40503) >>> 7) & 63) / 63;
+      const shade = clamp(0.95 + (gx*0.42 + gy*0.34) * 0.00080, 0.82, 1.02) * (1 - clamp((rel-260)/1400, 0, 0.14)) * grain;
+      const a = Math.min(0.96, Math.pow(t,0.45) * 0.96 * shade);
       if(a <= 0.012) continue;
       const o = j*4;
-      img.data[o] = 246; img.data[o+1] = 249; img.data[o+2] = 255; img.data[o+3] = (a*255)|0;
+      img.data[o] = 238; img.data[o+1] = 243; img.data[o+2] = 252; img.data[o+3] = (a*255)|0;
     }
     sx.putImageData(img,0,0);
   }
@@ -545,7 +606,7 @@ function snowTileQueued(z,x,y){
   return new Promise(resolve => { snowQueue.push({z,x,y,resolve}); pumpSnow(); });
 }
 function pumpSnow(){
-  while(snowActive < 2 && snowQueue.length){
+  while(snowActive < 3 && snowQueue.length){
     const job = snowQueue.shift();
     snowActive++;
     snowTile(job.z, job.x, job.y)
@@ -582,20 +643,20 @@ const map = new maplibregl.Map({
     sources: {
       sat: { type:'raster', tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
              tileSize:256, minzoom:0, maxzoom:16, attribution:'Esri, Maxar, Earthstar Geographics' },
-      snow: { type:'raster', tiles:['snowlayer://{z}/{x}/{y}'], tileSize:256, minzoom:3, maxzoom:12, attribution:'AWS Terrain Tiles' },
-      dem: { type:'raster-dem', tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-             encoding:'terrarium', tileSize:256, minzoom:0, maxzoom:13, attribution:'AWS Terrain Tiles' }
+      snow: { type:'raster', tiles:['snowlayer://{z}/{x}/{y}'], tileSize:256, minzoom:3, maxzoom:9, attribution:'Mapterhorn · Re:Earth Terrain' },
+      dem: { type:'raster-dem', tiles:['https://terrain.reearth.land/mapterhorn-egm08/mapbox/elevation/{z}/{x}/{y}.webp'],
+             encoding:'mapbox', tileSize:512, minzoom:0, maxzoom:10, attribution:'Mapterhorn · Re:Earth Terrain' }
     },
     layers: [
       { id:'sat', type:'raster', source:'sat', paint:{'raster-opacity':1,'raster-fade-duration':0,'raster-resampling':'linear'} },
-      { id:'snow', type:'raster', source:'snow', paint:{'raster-opacity':state.snow,'raster-fade-duration':0,'raster-resampling':'linear'} },
       { id:'hill', type:'hillshade', source:'dem', paint:{
           'hillshade-illumination-direction':300,
-          'hillshade-exaggeration':.52,
-          'hillshade-shadow-color':'rgba(10,14,20,.42)',
-          'hillshade-highlight-color':'rgba(255,255,255,.10)',
-          'hillshade-accent-color':'rgba(0,0,0,.22)'
-      }}
+          'hillshade-exaggeration':.60,
+          'hillshade-shadow-color':'rgba(10,14,20,.32)',
+          'hillshade-highlight-color':'rgba(255,255,255,.16)',
+          'hillshade-accent-color':'rgba(0,0,0,.18)'
+      }},
+      { id:'snow', type:'raster', source:'snow', paint:{'raster-opacity':state.snow,'raster-fade-duration':0,'raster-resampling':'linear'} }
     ]
   },
   center:[128.42,38.02], zoom:11.2, pitch:80, bearing:320,
@@ -607,10 +668,11 @@ const map = new maplibregl.Map({
 map.getCanvas().style.outline = 'none';
 
 let mapReady = false, cameraInit = false;
+function terrainEx(){ return isNarrow() ? 1.62 : 1.45; }
 function wakeMap(){
   if(mapReady) return;
   mapReady = true;
-  try{ map.setTerrain({source:'dem', exaggeration:1.45}); }catch(e){}
+  try{ map.setTerrain({source:'dem', exaggeration:terrainEx()}); }catch(e){}
   applySky();
   if(!cameraInit){ cameraInit = true; initCamera(); }
   markSunTimes(); buildRailGradient();
@@ -620,6 +682,7 @@ map.on('style.load', wakeMap);
 map.on('load', wakeMap);
 setTimeout(wakeMap, 2500);
 map.on('idle', () => { if(!document.getElementById('intro').classList.contains('gone')) hideIntro(); });
+map.on('moveend', () => { updateSnowOpacity(); });
 map.on('error', e => { /* tile errors are non-fatal */ });
 
 /* =========================================================
@@ -679,26 +742,26 @@ function applySky(){
       'sky-color': p.zen,
       'horizon-color': p.hor,
       'fog-color': p.fog,
-      'sky-horizon-blend': 0.42 + n*0.35,
-      'horizon-fog-blend': 0.5 + n*0.2,
-      'fog-blend': 0.12 + n*0.35,
-      'atmosphere-blend': 0.55
+      'sky-horizon-blend': 0.26 + n*0.26,
+      'horizon-fog-blend': 0.24 + n*0.16,
+      'fog-ground-blend': 0.05 + n*0.10,
+      'atmosphere-blend': 0.40
     });
   }catch(e){}
   try{
     map.setPaintProperty('hill','hillshade-illumination-direction', sunState.alt > -2 ? sunState.az : (sunState.az+30)%360);
-    map.setPaintProperty('hill','hillshade-exaggeration', lerp(.52,.14,n) * (sunState.alt > 0 ? 1 : .8));
+    map.setPaintProperty('hill','hillshade-exaggeration', lerp(.60,.14,n) * (sunState.alt > 0 ? 1 : .8));
     map.setPaintProperty('hill','hillshade-shadow-color', rgb2css(hex2rgb(n>.5?'#050a12':'#101a26'), lerp(.40,.30,n)));
   }catch(e){}
   // css overlays
-  $('#fx-night').style.opacity = (n*0.70).toFixed(3);
+  $('#fx-night').style.opacity = (n*0.45).toFixed(3);
   $('#fx-moon').style.opacity = (n*0.45).toFixed(3);
   const warm = clamp(sunState.golden*0.72 + sunState.dusk*0.62, 0, .8);
   const w = $('#fx-warm');
-  w.style.opacity = warm.toFixed(3);
+  w.style.opacity = (warm*0.55).toFixed(3);
   const hy = clamp(horizonY()/H*100, 2, 96);
-  w.style.background = 'linear-gradient(to bottom, transparent ' + Math.max(0,hy-9).toFixed(1) + '%, ' +
-    'rgba(255,140,96,.20) ' + hy.toFixed(1) + '%, rgba(255,150,92,.52) 100%)';
+  w.style.background = 'linear-gradient(to bottom, transparent ' + Math.max(0,hy-4).toFixed(1) + '%, ' +
+    'rgba(255,140,96,.12) ' + hy.toFixed(1) + '%, rgba(255,150,92,.30) 100%)';
 }
 
 /* =========================================================
@@ -754,11 +817,11 @@ function drawSky(){
   const n = sunState.night;
 
   // sky gradient
-  const bottom = Math.min(H, hy + 70);
+  const bottom = Math.min(H, hy + 12);
   const g = cxSky.createLinearGradient(0, 0, 0, Math.max(bottom, 1));
   g.addColorStop(0, p.zen);
-  g.addColorStop(0.50, mixHex(p.zen, p.hor, 0.52));
-  g.addColorStop(0.80, p.hor);
+  g.addColorStop(0.58, mixHex(p.zen, p.hor, 0.44));
+  g.addColorStop(0.86, p.hor);
   g.addColorStop(1, p.hor);
   cxSky.fillStyle = g;
   cxSky.fillRect(0, 0, W, Math.max(bottom, 0));
@@ -766,12 +829,12 @@ function drawSky(){
   // warm band above the horizon
   const warm = clamp(sunState.golden*0.85 + sunState.dusk*0.9, 0, 1);
   if(warm > .02 && hy > 10){
-    const gw = cxSky.createLinearGradient(0, Math.max(0, hy-110), 0, hy+6);
+    const gw = cxSky.createLinearGradient(0, Math.max(0, hy-58), 0, hy+4);
     gw.addColorStop(0, 'rgba(255,150,100,0)');
-    gw.addColorStop(0.72, 'rgba(255,140,92,' + (0.34*warm).toFixed(3) + ')');
-    gw.addColorStop(1, 'rgba(255,176,126,' + (0.52*warm).toFixed(3) + ')');
+    gw.addColorStop(0.72, 'rgba(255,140,92,' + (0.16*warm).toFixed(3) + ')');
+    gw.addColorStop(1, 'rgba(255,176,126,' + (0.26*warm).toFixed(3) + ')');
     cxSky.fillStyle = gw;
-    cxSky.fillRect(0, Math.max(0, hy-110), W, 118);
+    cxSky.fillRect(0, Math.max(0, hy-58), W, 62);
   }
 
   // sun / sunset glow
@@ -807,14 +870,13 @@ function drawSky(){
   }
 
   // atmospheric haze along the horizon
-  const gz = cxSky.createLinearGradient(0, hy-90, 0, hy+120);
+  const gz = cxSky.createLinearGradient(0, hy-40, 0, hy+46);
   gz.addColorStop(0, fade(p.fog, 0));
-  gz.addColorStop(0.36, fade(p.fog, 0.26 + n*0.10));
-  gz.addColorStop(0.52, fade(p.fog, 0.42 + n*0.14));
-  gz.addColorStop(0.72, fade(p.fog, 0.20 + n*0.08));
+  gz.addColorStop(0.42, fade(p.fog, 0.09 + n*0.05));
+  gz.addColorStop(0.60, fade(p.fog, 0.15 + n*0.07));
   gz.addColorStop(1, fade(p.fog, 0));
   cxSky.fillStyle = gz;
-  cxSky.fillRect(0, hy-90, W, 210);
+  cxSky.fillRect(0, hy-40, W, 86);
 }
 
 function drawStarsNow(t){
@@ -915,7 +977,7 @@ function drawClouds(t){
     if(r < 6) continue;
     r = Math.min(r, 520);
     if(p.x < -r*1.4 || p.x > W + r*1.4 || p.y < -r*1.2 || p.y > H + r) continue;
-    const a = dens * c.a * zoomFade * (n>.55 ? .42 : .55) * .26;
+    const a = dens * c.a * zoomFade * (n>.55 ? .42 : .44) * .13;
     if(a < .012) continue;
     const w = r*2.5, h = r*1.55;
     cxClouds.save();
@@ -945,9 +1007,17 @@ function drawLights(t){
   for(const [name, lat, lng, w] of CITIES){
     const p = map.project([lng,lat]);
     if(p.x < -80 || p.x > W+80 || p.y < -80 || p.y > H+80) continue;
-    const r = clamp(w * (2.2 + (z-5)*1.9), 1.6, 18);
+    const r = clamp(w * (3.8 + Math.max(0, z-4)*2.2), 2.4, 20);
     const g = cxLights.createRadialGradient(p.x,p.y,0,p.x,p.y,r*2.2);
-    const a = n * clamp(.34 + w*.8, .22, 1);
+    const a = n * clamp(.42 + w*.72, .26, 1);
+    if(w > .35){
+      const gr = r*5.5;
+      const ggg = cxLights.createRadialGradient(p.x,p.y,0,p.x,p.y,gr);
+      ggg.addColorStop(0, 'rgba(255,186,120,' + (a*.26).toFixed(3) + ')');
+      ggg.addColorStop(1, 'rgba(255,150,90,0)');
+      cxLights.fillStyle = ggg;
+      cxLights.beginPath(); cxLights.arc(p.x,p.y,gr,0,6.2832); cxLights.fill();
+    }
     g.addColorStop(0, 'rgba(255,214,160,' + (a*.9).toFixed(3) + ')');
     g.addColorStop(.24,'rgba(255,178,116,' + (a*.30).toFixed(3) + ')');
     g.addColorStop(1, 'rgba(255,140,80,0)');
@@ -1006,10 +1076,7 @@ function hudTick(){
   const z = map.getZoom();
   if(Math.abs(z - (hudTick._z || -99)) > 0.04){
     hudTick._z = z;
-    const snowFade = clamp((z - 7.2)/2.2, 0, 1);
-    try{
-      if(map.getLayer('snow')) map.setPaintProperty('snow','raster-opacity', state.snow*0.95*snowFade);
-    }catch(e){}
+    updateSnowOpacity();
   }
   const c = map.getCenter();
   const brg = ((map.getBearing()%360)+360)%360;
@@ -1117,12 +1184,29 @@ function bindRail(){
 /* =========================================================
    9. layers sliders
    ========================================================= */
+/* 눈 레이어는 실제로 눈이 쌓이는 권역(동북아 · 알프스)에서만 보인다 */
+function inBand(v, a, b, soft){
+  return clamp(Math.min((v-a)/soft, (b-v)/soft), 0, 1);
+}
+function snowRegionFactor(){
+  if(!mapReady) return 1;
+  const c = map.getCenter();
+  const ea = inBand(c.lat, 30, 47, 2.5) * inBand(c.lng, 120, 150, 3);
+  const al = inBand(c.lat, 43, 48.5, 1.5) * inBand(c.lng, 4, 17, 2);
+  return Math.max(ea, al);
+}
+function updateSnowOpacity(){
+  if(!mapReady) return;
+  const z = map.getZoom();
+  const snowFade = clamp((z - 7.2)/2.2, 0, 1);
+  const op = state.snow*0.95*snowFade*snowRegionFactor();
+  try{ if(map.getLayer('snow')) map.setPaintProperty('snow','raster-opacity', op); }catch(e){}
+}
+
 function setSnow(v){
   state.snow = clamp(v,0,1);
   if(mapReady){
-    const z = map.getZoom();
-    const snowFade = clamp((z - 7.2)/2.2, 0, 1);
-    try{ map.setPaintProperty('snow','raster-opacity', state.snow*.95*snowFade); }catch(e){}
+    updateSnowOpacity();
   }
   $('#snowNum').textContent = Math.round(state.snow*100);
   $('#snowSlider').value = Math.round(state.snow*100);
@@ -1202,7 +1286,8 @@ function renderChips(){
 function flyToPlace(p, long){
   stopTour(); exitFlight(true);
   state.height = null; syncHeightSeg();
-  map.flyTo({center:[p.lng, p.lat], zoom:p.zoom, pitch:p.pitch, bearing:p.bearing, duration: long? 5200 : 3600, essential:true, curve:1.5});
+  const v = viewFor(p);
+  map.flyTo({center:[p.lng, p.lat], zoom:v.zoom, pitch:v.pitch, bearing:v.bearing, duration: long? 5200 : 3600, essential:true, curve:1.5});
   setActivePlace(p.id);
 }
 
@@ -1212,8 +1297,10 @@ function flyToHeight(k){
   if(!h) return;
   state.height = k; syncHeightSeg();
   const c = map.getCenter();
-  const targetZoom = k === 'space' ? 4.4 : h.zoom;
-  map.flyTo({center: k==='space' ? [127.6, 39.2] : [c.lng, c.lat], zoom:targetZoom, pitch:h.pitch, duration:4200, essential:true});
+  const m = isNarrow();
+  const tz = m ? h.mzoom : h.zoom;
+  const tp = m ? h.mpitch : h.pitch;
+  map.flyTo({center: k==='space' ? [127.6, 39.2] : [c.lng, c.lat], zoom:tz, pitch:tp, duration:4200, essential:true});
 }
 
 function syncHeightSeg(){
@@ -1254,7 +1341,7 @@ function startFlight(route, opts){
   closePanel();
   if(!opts || !opts.silent) toast(route.name + ' · 이륙');
   const start = route.a;
-  map.jumpTo({center:[start.lng, start.lat], zoom:10.9, pitch:80, bearing: headingBetween(route.a, route.b)});
+  map.jumpTo({center:[start.lng, start.lat], zoom:10.9, pitch:76, bearing: headingBetween(route.a, route.b)});
 }
 function endFlight(msg){
   if(!state.flying) return;
@@ -1279,7 +1366,7 @@ function flightFrame(ts){
   f.pos = p;
   f.alt = f.route.cruise * (0.25 + 0.75*climb);
   f.speed = f.route.baseSpeed * (0.72 + 0.28*climb) * (1 + Math.sin(ts*0.0016)*0.012);
-  map.jumpTo({center:[p.lng, p.lat], zoom: 10.5 + climb*0.4, pitch: 80, bearing: hdg});
+  map.jumpTo({center:[p.lng, p.lat], zoom: 10.5 + climb*0.4, pitch: 76, bearing: hdg});
   if(e >= 1){
     endFlight(f.route.to + ' 도착');
   }
@@ -1309,7 +1396,8 @@ function tourStep(){
   if(step.kind === 'place'){
     const p = PLACES.find(x=>x.id===step.id);
     if(p){
-      map.flyTo({center:[p.lng,p.lat], zoom:p.zoom-0.35, pitch:p.pitch-3, bearing:p.bearing, duration:4200, essential:true});
+      const v = viewFor(p);
+      map.flyTo({center:[p.lng,p.lat], zoom:v.zoom-0.25, pitch:v.pitch-2, bearing:v.bearing, duration:4200, essential:true});
       setActivePlace(p.id);
       $('#tourTxt').textContent = '자동 감상 · ' + p.name;
     }
@@ -1408,14 +1496,17 @@ function closePanel(){
 }
 
 function renderPlaces(){
-  $('#placeList').innerHTML = PLACES.map(p => {
-    const ico = p.ico === 'city'
+  const iconFor = p => p.ico === 'city'
       ? '<svg viewBox="0 0 24 24"><path d="M4 20V9l5-3v14"/><path d="M9 20V11l6-2v11"/><path d="M15 20v-6l5-2v8"/><path d="M3 20h18"/></svg>'
       : p.ico === 'isle' ? '<svg viewBox="0 0 24 24"><path d="M3 18c3-2 5-5 9-5s6 3 9 4"/><path d="M6 13l2-3 2 3"/><path d="M14 12l2-4 2 4"/></svg>'
       : '<svg viewBox="0 0 24 24"><path d="M3 19l6-11 4 7 2.5-4L21 19z"/></svg>';
-    return '<button class="row" data-id="' + p.id + '"><span class="ico">' + ico + '</span>' +
+  const rowFor = p => '<button class="row" data-id="' + p.id + '"><span class="ico">' + iconFor(p) + '</span>' +
       '<span class="txt"><b>' + p.name + '</b><em>' + p.sub + '</em></span><span class="end">이동</span></button>';
-  }).join('');
+  const kr = PLACES.filter(p => p.g !== 'world');
+  const world = PLACES.filter(p => p.g === 'world');
+  $('#placeList').innerHTML =
+    kr.map(rowFor).join('') +
+    (world.length ? '<div class="grpLbl">세계</div>' + world.map(rowFor).join('') : '');
   $$('#placeList .row').forEach(r => r.addEventListener('click', () => {
     const p = PLACES.find(x=>x.id===r.dataset.id);
     flyToPlace(p); closePanel();
@@ -1511,7 +1602,7 @@ function bindUI(){
     else { const ok = await copyText(url); toast(ok ? '링크를 복사했습니다' : '공유를 지원하지 않습니다'); }
   });
   $('#creditBtn').addEventListener('click', async () => {
-    const txt = '온누리 — 오늘의 한반도 · 지형 AWS Terrain Tiles / 영상 Esri World Imagery / 날씨 Open-Meteo · ' + location.origin + location.pathname;
+    const txt = '온누리 — 오늘의 한반도 · 지형 Mapterhorn(Re:Earth Terrain) / 영상 Esri World Imagery / 날씨 Open-Meteo · ' + location.origin + location.pathname;
     const ok = await copyText(txt);
     toast(ok ? '출처 문구를 복사했습니다' : '복사하지 못했습니다');
   });
@@ -1546,8 +1637,11 @@ function initCamera(){
   setTime(n.h*60 + n.mi, {silent:true});
   if(applyShareUrl()) return;
   // cinematic opening: wide peninsula -> dive into the mountains
-  const target = {center:[128.42,38.02], zoom:11.2, pitch:80, bearing:320};
-  map.jumpTo({center:[127.9,36.6], zoom:5.0, pitch:22, bearing:340});
+  const mobile = isNarrow();
+  const base = PLACES.find(p => p.id === 'seorak') || PLACES[0];
+  const v = viewFor(base);
+  const target = {center: mobile ? [128.46, 38.12] : [128.42, 38.02], zoom:v.zoom, pitch:v.pitch, bearing:v.bearing};
+  map.jumpTo({center:[127.9,36.6], zoom: mobile ? 4.6 : 5.0, pitch:22, bearing:340});
   setTimeout(() => {
     map.flyTo({center:target.center, zoom:target.zoom, pitch:target.pitch, bearing:target.bearing,
                duration:6200, essential:true, curve:1.42});
@@ -1555,6 +1649,10 @@ function initCamera(){
 }
 
 function boot(){
+  const QP = new URLSearchParams(location.search);
+  const EMBED = QP.get('embed') === '1' || QP.get('ui') === 'minimal' || QP.get('embed') === 'true';
+  body_embed = EMBED;
+  if(EMBED) document.body.classList.add('embed');
   resizeFx();
   buildRailGradient();
   markSunTimes();
@@ -1575,14 +1673,64 @@ function boot(){
     $('#dateLine').textContent = t.y + '년 ' + (t.m+1) + '월 ' + t.d + '일 ' + ['일','월','화','수','목','금','토'][t.wd] + '요일 · KST';
   }, 30000);
   setTimeout(hideIntro, 6000);
+  if(EMBED) hideIntro();
   window.addEventListener('popstate', () => {});
   setTimeout(updateShareInput, 2500);
 }
 
+/* =========================================================
+   17. native app bridge (?embed=1)
+   ========================================================= */
+let body_embed = false;
+window.ONNURI = {
+  version: '1.0.0',
+  get embed(){ return body_embed; },
+  get ready(){ return mapReady; },
+  flyTo(lat, lng, zoom, pitch, bearing){
+    if(!mapReady) return false;
+    const la = Number(lat), lo = Number(lng);
+    if(!isFinite(la) || !isFinite(lo)) return false;
+    map.flyTo({
+      center:[lo, la],
+      zoom: zoom == null ? map.getZoom() : clamp(Number(zoom), 3.1, 16),
+      pitch: pitch == null ? map.getPitch() : clamp(Number(pitch), 0, 85),
+      bearing: bearing == null ? map.getBearing() : Number(bearing),
+      duration: 2600, essential:true
+    });
+    return true;
+  },
+  setTime(minutes){
+    const m = Number(minutes);
+    if(!isFinite(m)) return false;
+    setTime(m, {silent:true});
+    return true;
+  },
+  flyRoute(fromLat, fromLng, toLat, toLng, opts){
+    const a = {lat:Number(fromLat), lng:Number(fromLng)}, b = {lat:Number(toLat), lng:Number(toLng)};
+    if(![a.lat,a.lng,b.lat,b.lng].every(isFinite)) return false;
+    const d = routeDistance(a, b);
+    const route = {
+      id:'api', from:(opts&&opts.from)||'출발', to:(opts&&opts.to)||'도착',
+      name:(opts&&opts.name)||('직항 ' + Math.round(d).toLocaleString('ko-KR') + ' km'),
+      a, b,
+      cruise: clamp(d*1.5, 3000, 12000),
+      baseSpeed: (opts&&opts.speed) || 840
+    };
+    startFlight(route);
+    return true;
+  },
+  stop(){ stopTour(); exitFlight(true); return true; },
+  getState(){
+    const c = map.getCenter();
+    return { lat:c.lat, lng:c.lng, zoom:map.getZoom(), pitch:map.getPitch(),
+             bearing:map.getBearing(), minutes:state.minutes, flying:!!state.flying };
+  }
+};
+
 boot();
 
 // expose a little for debugging
-window.__onnuri = {state, map};
+window.__onnuri = {state, map, snowTile, demTile};
 })();
 </script>
 </body>
