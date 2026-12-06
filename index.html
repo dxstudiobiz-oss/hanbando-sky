@@ -429,11 +429,11 @@ function mixHex(a,b,t){ const A=parseColor(a), B=parseColor(b); return rgb2hex([
    1. places / routes
    ========================================================= */
 const PLACES = [
-  {id:'seoul',  name:'서울 · 한강',  sub:'도심과 강줄기, 가장 밝은 밤', lat:37.5520, lng:126.9900, zoom:11.6, pitch:78, bearing:-18, ico:'city'},
-  {id:'seorak', name:'설악산',       sub:'1,708 m · 백두대간의 끝',      lat:38.1190, lng:128.4650, zoom:11.2, pitch:80, bearing:-40, ico:'mnt'},
-  {id:'halla',  name:'제주 한라산',  sub:'1,947 m · 화산이 만든 섬',     lat:33.3610, lng:126.5290, zoom:11.0, pitch:78, bearing:25,  ico:'mnt'},
-  {id:'baekdu', name:'백두산',       sub:'2,744 m · 천지',               lat:42.0030, lng:128.0570, zoom:10.8, pitch:79, bearing:-8,  ico:'mnt'},
-  {id:'dokdo',  name:'독도',         sub:'동해 끝, 87.4 m',              lat:37.2420, lng:131.8660, zoom:12.0, pitch:70, bearing:8,   ico:'isle'}
+  {id:'seoul',  name:'서울 · 한강',  sub:'도심과 강줄기, 가장 밝은 밤', lat:37.5520, lng:126.9900, zoom:11.0, pitch:78, bearing:-18, ico:'city'},
+  {id:'seorak', name:'설악산',       sub:'1,708 m · 백두대간의 끝',      lat:38.1190, lng:128.4650, zoom:10.9, pitch:80, bearing:-40, ico:'mnt'},
+  {id:'halla',  name:'제주 한라산',  sub:'1,947 m · 화산이 만든 섬',     lat:33.3610, lng:126.5290, zoom:10.8, pitch:78, bearing:25,  ico:'mnt'},
+  {id:'baekdu', name:'백두산',       sub:'2,744 m · 천지',               lat:42.0030, lng:128.0570, zoom:10.6, pitch:79, bearing:-8,  ico:'mnt'},
+  {id:'dokdo',  name:'독도',         sub:'동해 끝, 87.4 m',              lat:37.2420, lng:131.8660, zoom:11.4, pitch:70, bearing:8,   ico:'isle'}
 ];
 const HEIGHTS = {
   close:{zoom:11.8, pitch:80, label:'산 가까이'},
@@ -486,61 +486,51 @@ const state = {
 const tileCache = new Map();
 function cacheSet(map, k, v, max){ if(map.size > max){ const first = map.keys().next().value; map.delete(first); } map.set(k,v); }
 
-/* snow tiles are generated off the main thread so map panning stays smooth */
-const SNOW_WORKER_SRC = [
-"self.onmessage = async (ev) => {",
-"  const d = ev.data;",
-"  try{",
-"    const r = await fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + d.z + '/' + d.x + '/' + d.y + '.png', {mode:'cors'});",
-"    let elev = null;",
-"    if(r.ok){",
-"      const bmp = await createImageBitmap(await r.blob());",
-"      const c = new OffscreenCanvas(256,256), cx = c.getContext('2d');",
-"      cx.drawImage(bmp,0,0,256,256);",
-"      const px = cx.getImageData(0,0,256,256).data;",
-"      elev = new Int16Array(65536);",
-"      for(let i=0,j=0;i<px.length;i+=4,j++) elev[j] = Math.round(px[i]*256 + px[i+1] + px[i+2]/256 - 32768);",
-"    }",
-"    const cv = new OffscreenCanvas(256,256), c2 = cv.getContext('2d');",
-"    const img = c2.createImageData(256,256);",
-"    if(elev){",
-"      for(let j=0;j<65536;j++){",
-"        const e = elev[j];",
-"        if(e < 560) continue;",
-"        const n1 = (((d.x*73856093) ^ (d.y*19349663) ^ (j*19349663)) & 255) / 255;",
-"        const n2 = ((((j&31)*83492791) ^ (d.x*2654435761) ^ (d.y*40503)) & 255) / 255;",
-"        const lo = 600 + n2*220, hi = 1420 + n2*300;",
-"        let t = (e - lo) / (hi - lo); if(t < 0) continue; if(t > 1) t = 1;",
-"        const a = t*t*(3-2*t) * (0.80 + 0.20*n1) * 0.94;",
-"        if(a <= 0.012) continue;",
-"        const o = j*4;",
-"        img.data[o] = 246; img.data[o+1] = 249; img.data[o+2] = 255; img.data[o+3] = (a*255)|0;",
-"      }",
-"      c2.putImageData(img,0,0);",
-"    }",
-"    const blob = await cv.convertToBlob({type:'image/png'});",
-"    const buf = await blob.arrayBuffer();",
-"    self.postMessage({id:d.id, buf}, [buf]);",
-"  }catch(err){ self.postMessage({id:d.id, buf:null}); }",
-"};"
-].join('\n');
+/* snow tile: white alpha ramp from the terrarium DEM, generated on demand */
+const demCache = new Map();
+function demTile(z,x,y){
+  const k = z + '/' + x + '/' + y;
+  if(demCache.has(k)) return demCache.get(k);
+  const p = (async()=>{
+    try{
+      const r = await fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + z + '/' + x + '/' + y + '.png', {mode:'cors'});
+      if(!r.ok) return null;
+      const bmp = await createImageBitmap(await r.blob());
+      const c = new OffscreenCanvas(256,256), cx = c.getContext('2d');
+      cx.drawImage(bmp,0,0,256,256);
+      const px = cx.getImageData(0,0,256,256).data;
+      const e = new Int16Array(65536);
+      for(let i=0,j=0;i<px.length;i+=4,j++) e[j] = Math.round(px[i]*256 + px[i+1] + px[i+2]/256 - 32768);
+      return e;
+    }catch(err){ return null; }
+  })();
+  cacheSet(demCache, k, p, 160);
+  return p;
+}
 
-let snowWorker = null, snowSeq = 0;
-const snowPending = new Map();
-function ensureSnowWorker(){
-  if(snowWorker) return snowWorker;
-  try{
-    const blob = new Blob([SNOW_WORKER_SRC], {type:'text/javascript'});
-    snowWorker = new Worker(URL.createObjectURL(blob));
-    snowWorker.onmessage = (ev) => {
-      const p = snowPending.get(ev.data.id);
-      if(!p) return;
-      snowPending.delete(ev.data.id);
-      p(ev.data.buf);
-    };
-    snowWorker.onerror = () => { snowWorker = null; };
-  }catch(e){ snowWorker = null; }
-  return snowWorker;
+async function snowTile(z,x,y){
+  const elev = await demTile(z,x,y);
+  const cv = new OffscreenCanvas(256,256), cx = cv.getContext('2d');
+  const img = cx.createImageData(256,256);
+  if(elev){
+    for(let j=0;j<65536;j++){
+      const e = elev[j];
+      if(e < 560) continue;
+      const n1 = (((x*73856093) ^ (y*19349663) ^ (j*19349663)) & 255) / 255;
+      const n2 = ((((j&31)*83492791) ^ (x*2654435761) ^ (y*40503)) & 255) / 255;
+      const lo = 600 + n2*220, hi = 1420 + n2*300;
+      let t = (e - lo) / (hi - lo);
+      if(t <= 0) continue;
+      if(t > 1) t = 1;
+      const a = t*t*(3-2*t) * (0.80 + 0.20*n1) * 0.94;
+      if(a <= 0.012) continue;
+      const o = j*4;
+      img.data[o] = 246; img.data[o+1] = 249; img.data[o+2] = 255; img.data[o+3] = (a*255)|0;
+    }
+    cx.putImageData(img,0,0);
+  }
+  const blob = await cv.convertToBlob({type:'image/png'});
+  return await blob.arrayBuffer();
 }
 
 async function satTile(z,x,y){
@@ -555,18 +545,9 @@ maplibregl.addProtocol('snowlayer', async (req) => {
   const z = +m[1], x = +m[2], y = +m[3];
   const key = 'S' + z + '/' + x + '/' + y;
   if(tileCache.has(key)) return {data: tileCache.get(key).slice(0)};
-  const w = ensureSnowWorker();
   let buf = null;
-  if(w){
-    buf = await new Promise(resolve => {
-      const id = ++snowSeq;
-      snowPending.set(id, resolve);
-      w.postMessage({id, z, x, y});
-      setTimeout(() => { if(snowPending.has(id)){ snowPending.delete(id); resolve(null); } }, 9000);
-    });
-  }
+  try{ buf = await snowTile(z,x,y); }catch(e){}
   if(!buf){
-    // 1x1 transparent png while the tile is unavailable
     buf = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mPgE1MAAAB6AEU6NQLZAAAAAElFTkSuQmCC'), c=>c.charCodeAt(0)).buffer;
   }
   cacheSet(tileCache, key, buf, 300);
@@ -615,7 +596,7 @@ const map = new maplibregl.Map({
       }}
     ]
   },
-  center:[128.35,37.18], zoom:9.7, pitch:79, bearing:332,
+  center:[128.45,37.38], zoom:10.6, pitch:79, bearing:318,
   maxPitch:85, minZoom:3.1, maxZoom:16,
   attributionControl:false, fadeDuration:0,
   renderWorldCopies:false,
@@ -1271,7 +1252,7 @@ function startFlight(route, opts){
   closePanel();
   if(!opts || !opts.silent) toast(route.name + ' · 이륙');
   const start = route.a;
-  map.jumpTo({center:[start.lng, start.lat], zoom:11.9, pitch:80, bearing: headingBetween(route.a, route.b)});
+  map.jumpTo({center:[start.lng, start.lat], zoom:10.9, pitch:80, bearing: headingBetween(route.a, route.b)});
 }
 function endFlight(msg){
   if(!state.flying) return;
@@ -1296,7 +1277,7 @@ function flightFrame(ts){
   f.pos = p;
   f.alt = f.route.cruise * (0.25 + 0.75*climb);
   f.speed = f.route.baseSpeed * (0.72 + 0.28*climb) * (1 + Math.sin(ts*0.0016)*0.012);
-  map.jumpTo({center:[p.lng, p.lat], zoom: 11.1 + climb*0.5, pitch: 80, bearing: hdg});
+  map.jumpTo({center:[p.lng, p.lat], zoom: 10.5 + climb*0.4, pitch: 80, bearing: hdg});
   if(e >= 1){
     endFlight(f.route.to + ' 도착');
   }
