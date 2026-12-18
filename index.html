@@ -252,6 +252,9 @@
   #brand .dx-map-projects nav a strong{font-size:12px}
   #brand .dx-map-projects nav a small{font-size:10px;color:var(--muted)}
   #brand .dx-map-projects a:focus-visible,#brand .dx-map-projects summary:focus-visible,#brand .dx-map-home:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #intro .dx-intro-home{display:inline-block;color:rgba(244,240,233,.8);font-size:12px;margin-top:22px;text-decoration:underline;text-underline-offset:3px}
+  #intro.dx-map-error .ln{display:none}
+  #intro.dx-map-error p{color:rgba(244,240,233,.82);max-width:320px;line-height:1.7;padding-inline:18px}
 </style>
 </head>
 <body>
@@ -403,12 +406,20 @@
   <h2>온누리</h2>
   <p>오늘의 한반도를 준비하고 있습니다</p>
   <div class="ln"><i></i></div>
+  <a class="dx-intro-home" href="https://dxstudio.dev/">DX STUDIO 홈</a>
 </div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 (function(){
 'use strict';
+function showMapInitError(message){
+  const intro=document.getElementById('intro');
+  intro.classList.add('dx-map-error');
+  intro.querySelector('h2').textContent='3D 지도를 열 수 없습니다';
+  intro.querySelector('p').textContent=message;
+}
+if(typeof maplibregl==='undefined'){showMapInitError('지도 라이브러리를 불러오지 못했습니다. 연결 상태를 확인한 뒤 페이지를 새로고침해 주세요.');return;}
 
 /* =========================================================
    0. basics
@@ -661,7 +672,8 @@ maplibregl.addProtocol('snowlayer', async (req) => {
 /* =========================================================
    4. map
    ========================================================= */
-const map = new maplibregl.Map({
+let map;
+try { map = new maplibregl.Map({
   container: 'map',
   style: {
     version: 8,
@@ -703,7 +715,11 @@ const map = new maplibregl.Map({
   attributionControl:false, fadeDuration:0,
   renderWorldCopies:false,
   dragRotate:true
-});
+}); } catch(error) {
+  console.error(error);
+  showMapInitError('현재 브라우저에서 3D 렌더링(WebGL)을 시작하지 못했습니다. WebGL을 지원하는 브라우저에서 다시 열어 주세요.');
+  return;
+}
 map.getCanvas().style.outline = 'none';
 
 let mapReady = false, cameraInit = false;
