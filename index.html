@@ -240,6 +240,18 @@
   body.embed #brand, body.embed #hud, body.embed #timebar, body.embed #dock,
   body.embed #panel, body.embed #compassWrap, body.embed #credit,
   body.embed #tourPill, body.embed #toast, body.embed #intro{display:none!important}
+/* Compact project switcher for fullscreen map; hidden in native embeds. */
+  #brand .dx-map-home,#brand .dx-map-projects{pointer-events:auto;letter-spacing:0;text-shadow:none;color:#f4f0e9;font-size:11px}
+  #brand .dx-map-home{font-weight:800;text-decoration:none;padding:5px 7px;background:rgba(11,15,21,.78);border:1px solid var(--line);border-radius:6px;white-space:nowrap}
+  #brand .dx-map-projects{position:relative;z-index:2}
+  #brand .dx-map-projects summary{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;background:rgba(11,15,21,.78);border:1px solid var(--line);cursor:pointer;list-style:none;white-space:nowrap}
+  #brand .dx-map-projects summary::-webkit-details-marker{display:none}
+  #brand .dx-map-projects nav{position:absolute;top:calc(100% + 6px);left:0;background:#10161e;border:1px solid var(--line);border-radius:8px;padding:5px;min-width:185px;max-height:65vh;overflow:auto;box-shadow:0 12px 30px #0006;letter-spacing:0}
+  #brand .dx-map-projects nav a{display:flex;flex-direction:column;gap:2px;padding:8px 10px;color:#f4f0e9;text-decoration:none;border-radius:5px}
+  #brand .dx-map-projects nav a:hover,#brand .dx-map-projects nav a[aria-current]{background:#25303b}
+  #brand .dx-map-projects nav a strong{font-size:12px}
+  #brand .dx-map-projects nav a small{font-size:10px;color:var(--muted)}
+  #brand .dx-map-projects a:focus-visible,#brand .dx-map-projects summary:focus-visible,#brand .dx-map-home:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -256,7 +268,7 @@
 <div class="fx" id="grain"></div>
 
 <header id="brand">
-  <div class="eyebrow"><span class="dot"></span>ONNURI · 온누리</div>
+  <div class="eyebrow"><a href="https://dxstudio.dev/" class="dx-map-home" aria-label="DX STUDIO 홈">DX STUDIO</a><details class="dx-map-projects"><summary>프로젝트 <span aria-hidden="true">⌄</span></summary><nav aria-label="프로젝트 이동"><a href="https://dxstudio.dev/prompts/"><strong>MotionPrompt</strong><small>AI 프롬프트</small></a><a href="https://dxstudio.dev/launchdesk/"><strong>LaunchDesk</strong><small>서비스 홍보</small></a><a href="https://dxstudio.dev/app-exchange/"><strong>AppConnect</strong><small>개발자 커뮤니티</small></a><a href="https://dxstudio.dev/games/"><strong>Game Lounge</strong><small>게임 · 앱</small></a><a href="https://dxstudio.dev/hanbando-sky/" aria-current="page"><strong>ONNURI</strong><small>3D 세계 지도</small></a><a href="https://dxstudio.dev/channels/"><strong>YouTube</strong><small>운영 채널</small></a></nav></details><span class="dot"></span><span>ONNURI</span></div>
   <h1>오늘의 한반도</h1>
   <div class="sub" id="dateLine">—</div>
   <div id="chips"></div>
@@ -1810,5 +1822,5 @@ boot();
 window.__onnuri = {state, map, snowTile, demTile};
 })();
 </script>
-</body>
+<script>(function(){const menu=document.querySelector('#brand .dx-map-projects');if(!menu)return;document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus()}});menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>menu.open=false))})();</script></body>
 </html>
