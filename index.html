@@ -256,6 +256,25 @@
   #intro.dx-map-error .ln{display:none}
   #intro.dx-map-error p{color:rgba(244,240,233,.82);max-width:320px;line-height:1.7;padding-inline:18px}
 </style>
+
+<style>
+.liveMarker{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;background:rgba(10,14,20,.82);border:2px solid #ffc98b;box-shadow:0 0 0 6px rgba(255,201,139,.18),0 4px 14px rgba(0,0,0,.5);cursor:pointer}
+.liveMarker.quake{border-color:#ff7a59;box-shadow:0 0 0 6px rgba(255,122,89,.2)}
+.liveMarker.iss{border-color:#8fd3ff;width:40px;height:40px;font-size:21px}
+.liveHead{font-size:17px;font-weight:700;line-height:1.35;margin:4px 0 6px}
+.liveSub{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px}
+.liveToggles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.liveToggles button{padding:7px 11px;border-radius:999px;border:1px solid var(--line);font-size:12px;background:rgba(255,255,255,.05)}
+.liveToggles button.on{background:linear-gradient(135deg,#ff9a5c,#ffc98b);color:#1a1206;font-weight:700;border-color:transparent}
+.liveCard{display:flex;gap:11px;width:100%;text-align:left;padding:11px;border-radius:14px;background:rgba(255,255,255,.055);border:1px solid var(--line-soft);margin-bottom:8px;align-items:center}
+.liveCard .ic{font-size:24px;width:44px;height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,201,139,.14)}
+.liveCard b{display:block;font-size:13px;line-height:1.4}
+.liveCard em{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.45}
+.liveSrc{font-size:11px;color:var(--dim);line-height:1.7;margin-top:10px}
+.liveSrc a{color:var(--frost)}
+.maplibregl-popup-content{background:#121922;color:#f4f0e9;border-radius:12px;font-size:12px;line-height:1.55;padding:12px 14px}
+.maplibregl-popup-tip{border-top-color:#121922!important}
+</style>
 </head>
 <body>
 <div id="map"></div>
@@ -365,11 +384,26 @@
         <div><b>Open-Meteo</b>현재 기상 관측</div>
         <div><b>MapLibre GL JS</b>3D 지도 엔진</div>
         <div><b>OpenStreetMap</b>건물 데이터 (VersaTiles)</div>
+        <div><b>USGS</b>실시간 지진</div>
+        <div><b>NASA EONET</b>태풍·화산·산불</div>
+        <div><b>Where The ISS At</b>ISS 위치</div>
       </div>
       <div class="label" style="margin-top:16px">만든 곳</div>
       <div class="srcGrid"><div><b>DX Studio</b>dxstudiobiz-oss.github.io/hanbando-sky</div></div>
       <button class="textbtn" id="creditBtn"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>출처 문구 복사</button>
     </div>
+  </div>
+
+  <div class="pbody" data-body="live">
+    <div class="liveHead">🌍 지금 지구에서<br>무슨 일이 일어나고 있을까?</div>
+    <div class="liveSub">━━━━━━━━━━<br>🟠 지진 · 🌀 태풍 · 🌋 화산 · 🔥 산불 · 🛰️ ISS<br>실시간 관측을 지도 위에 바로 얹었습니다. 카드를 누르면 그곳으로 날아갑니다.</div>
+    <div class="liveToggles" id="liveToggles">
+      <button data-k="quake" class="on">🟠 지진</button><button data-k="storm" class="on">🌀 태풍</button>
+      <button data-k="volcano" class="on">🌋 화산</button><button data-k="fire" class="on">🔥 산불</button>
+      <button data-k="iss" class="on">🛰️ ISS</button>
+    </div>
+    <div id="liveList"><div class="liveSub">실시간 자료 불러오는 중…</div></div>
+    <div class="liveSrc">출처: <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS 지진</a> · <a href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noopener">NASA EONET</a> · <a href="https://wheretheiss.at/" target="_blank" rel="noopener">Where The ISS At</a><br>관측값은 각 기관 발표 기준이며, 재난 판단은 공식 기관 안내를 따르세요.</div>
   </div>
 
   <div class="pbody" data-body="share">
@@ -394,11 +428,12 @@
   <button class="dockBtn" data-panel="time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3.2 2"/></svg><span>시간·표시</span></button>
   <button class="dockBtn" data-panel="fly"><svg viewBox="0 0 24 24"><path d="M3 13.5l18-7-4.6 12.4-3-4.6-4.2 2.1.6-4.3z"/><path d="M10.4 11.9L21 6.5"/></svg><span>비행</span></button>
   <button class="dockBtn" id="tourBtn"><svg viewBox="0 0 24 24"><path d="M8 5.5l11 6.5-11 6.5z"/></svg><span>자동 감상</span></button>
+  <button class="dockBtn" id="liveBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg><span>라이브 지구</span></button>
   <button class="dockBtn" data-panel="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></svg><span>정보</span></button>
   <button class="dockBtn" data-panel="share"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11L15.8 7M8.2 13l7.6 4"/></svg><span>공유</span></button>
 </nav>
 
-<div id="credit">© ONNURI · Esri · Mapterhorn · Open-Meteo · OSM/VersaTiles</div>
+<div id="credit">© ONNURI · Esri · Mapterhorn · Open-Meteo · USGS · NASA EONET</div>
 <div id="toast"></div>
 
 <div id="intro"><div class="in">
@@ -1838,5 +1873,88 @@ boot();
 window.__onnuri = {state, map, snowTile, demTile};
 })();
 </script>
-<script>(function(){const menu=document.querySelector('#brand .dx-map-projects');if(!menu)return;document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus()}});menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>menu.open=false))})();</script></body>
+<script>(function(){const menu=document.querySelector('#brand .dx-map-projects');if(!menu)return;document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus()}});menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>menu.open=false))})();</script>
+<script>
+(function(){
+'use strict';
+var markers={quake:[],storm:[],volcano:[],fire:[],iss:[]};
+var items=[];
+var on={quake:true,storm:true,volcano:true,fire:true,iss:true};
+function map(){return window.__onnuri&&window.__onnuri.map;}
+function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function addMarker(it){
+  var m=map(); if(!m||typeof maplibregl==='undefined')return;
+  var el=document.createElement('div'); el.className='liveMarker '+(it.k==='quake'?'quake':it.k==='iss'?'iss':''); el.textContent=it.ic; el.title=it.title;
+  var pop=new maplibregl.Popup({offset:22,closeButton:false}).setHTML('<b>'+it.ic+' '+esc(it.title)+'</b><br>'+esc(it.sub));
+  var mk=new maplibregl.Marker({element:el}).setLngLat([it.lng,it.lat]).setPopup(pop).addTo(m);
+  if(!on[it.k]) el.style.display='none';
+  markers[it.k].push(mk); it.marker=mk;
+}
+function renderList(){
+  var box=document.getElementById('liveList'); if(!box)return;
+  var list=items.filter(function(i){return on[i.k];}).slice(0,30);
+  box.innerHTML=list.length?list.map(function(i,idx){
+    return '<button class="liveCard" data-i="'+items.indexOf(i)+'"><span class="ic">'+i.ic+'</span><span><b>'+esc(i.title)+'</b><em>'+esc(i.sub)+'</em></span></button>';
+  }).join(''):'<div class="liveSub">표시할 실시간 항목이 없습니다.</div>';
+  box.querySelectorAll('.liveCard').forEach(function(b){b.addEventListener('click',function(){
+    var i=items[+b.dataset.i],m=map(); if(!i||!m)return;
+    m.flyTo({center:[i.lng,i.lat],zoom:i.k==='iss'?4.2:5.2,pitch:45,duration:2600});
+    if(i.marker) i.marker.togglePopup();
+  });});
+}
+function clearKind(k){markers[k].forEach(function(m){m.remove();});markers[k]=[];items=items.filter(function(i){return i.k!==k;});}
+function push(it){items.push(it);addMarker(it);}
+function loadQuakes(){
+  return fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson').then(function(r){return r.json();}).then(function(d){
+    clearKind('quake');
+    (d.features||[]).slice(0,40).forEach(function(f){
+      var p=f.properties,c=f.geometry.coordinates;
+      push({k:'quake',ic:'🟠',lng:c[0],lat:c[1],title:'규모 '+p.mag+' 지진',sub:p.place+' · 깊이 '+Math.round(c[2])+'km · '+new Date(p.time).toLocaleString('ko-KR')});
+    });
+  }).catch(function(){});
+}
+function loadEonet(){
+  return fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=60').then(function(r){return r.json();}).then(function(d){
+    ['storm','volcano','fire'].forEach(clearKind);
+    var catMap={severeStorms:['storm','🌀','태풍·폭풍'],volcanoes:['volcano','🌋','화산'],wildfires:['fire','🔥','산불']};
+    (d.events||[]).forEach(function(e){
+      var cat=e.categories&&e.categories[0]&&e.categories[0].id; var info=catMap[cat]; if(!info)return;
+      var g=e.geometry&&e.geometry[e.geometry.length-1]; if(!g||!g.coordinates)return;
+      var c=g.coordinates; if(typeof c[0]!=='number')c=c[0]&&c[0][0];
+      if(!c||typeof c[0]!=='number')return;
+      push({k:info[0],ic:info[1],lng:c[0],lat:c[1],title:e.title,sub:info[2]+' · '+(g.date?new Date(g.date).toLocaleDateString('ko-KR'):'진행 중')+' · NASA EONET'});
+    });
+  }).catch(function(){});
+}
+function loadISS(){
+  return fetch('https://api.wheretheiss.at/v1/satellites/25544').then(function(r){return r.json();}).then(function(d){
+    clearKind('iss');
+    push({k:'iss',ic:'🛰️',lng:d.longitude,lat:d.latitude,title:'국제우주정거장 ISS',sub:'고도 '+Math.round(d.altitude)+'km · 속도 '+Math.round(d.velocity).toLocaleString()+'km/h · 지금 이 위치'});
+    renderList();
+  }).catch(function(){});
+}
+function loadAll(){Promise.all([loadQuakes(),loadEonet(),loadISS()]).then(renderList);}
+function init(){
+  if(!map()){setTimeout(init,600);return;}
+  var btn=document.getElementById('liveBtn');
+  if(btn)btn.addEventListener('click',function(){
+    var panel=document.getElementById('panel');
+    var isOpen=panel.classList.contains('open')&&document.querySelector('.pbody[data-body="live"]').classList.contains('on');
+    document.querySelectorAll('#panel .pbody').forEach(function(b){b.classList.toggle('on',b.dataset.body==='live');});
+    document.querySelectorAll('.dockBtn').forEach(function(b){b.classList.toggle('on',b===btn&&!isOpen);});
+    document.getElementById('panelTitle').textContent='🌍 라이브 지구';
+    panel.classList.toggle('open',!isOpen); panel.scrollTop=0;
+    var m=map(); if(!isOpen&&m.getZoom()>6)m.flyTo({zoom:4.6,pitch:35,duration:2200});
+  });
+  document.querySelectorAll('#liveToggles button').forEach(function(b){b.addEventListener('click',function(){
+    var k=b.dataset.k; on[k]=!on[k]; b.classList.toggle('on',on[k]);
+    markers[k].forEach(function(m){m.getElement().style.display=on[k]?'flex':'none';});
+    renderList();
+  });});
+  loadAll(); setInterval(loadISS,15000); setInterval(function(){loadQuakes().then(renderList);loadEonet().then(renderList);},300000);
+}
+init();
+})();
+</script>
+</body>
 </html>
