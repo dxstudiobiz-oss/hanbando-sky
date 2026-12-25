@@ -304,19 +304,19 @@
   #ppHead i{font-style:normal;color:var(--pp-accent);font-weight:500;opacity:.95;text-shadow:0 0 12px rgba(255,180,110,.5)}
   #ppTimes{position:absolute;z-index:3;right:14px;top:calc(12px + env(safe-area-inset-top,0px));display:flex;gap:5px;pointer-events:auto}
   #ppTimes button{padding:6px 11px;border-radius:999px;font-size:11.5px;letter-spacing:.02em;color:rgba(244,240,233,.86);
-    background:rgba(10,14,19,.42);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);
+    background:rgba(10,14,19,.62);border:1px solid rgba(255,255,255,.16);
     transition:background .2s,color .2s,box-shadow .2s}
   #ppTimes button.on{background:linear-gradient(135deg,var(--pp-fill1),var(--pp-fill2));color:#221507;font-weight:700;border-color:transparent;box-shadow:0 2px 14px rgba(255,150,90,.4)}
   /* 후방 추격 각도: 살짝 앞으로 눕힌(rotateX 57°) 글라이딩 실루엣 + 전방 원근 */
   #ppPlane{position:absolute;z-index:3;left:50%;top:63%;width:clamp(178px,43vw,240px);will-change:transform;transform:translate(-50%,-50%);
     perspective:640px;perspective-origin:50% 28%}
-  #ppPlane .pp-bob{transform-style:preserve-3d;animation:ppFloat 3.6s ease-in-out infinite}
+  #ppPlane .pp-bob{transform-style:preserve-3d;animation:ppFloat 3.6s ease-in-out infinite;will-change:transform}
   #ppPlane .pp-tilt{transform-style:preserve-3d;transform:rotateX(57deg) rotateZ(-3deg)}
-  #ppPlane .pp-svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 0 18px var(--pp-glow)) drop-shadow(0 5px 9px var(--pp-shadow))}
+  #ppPlane .pp-svg{display:block;width:100%;height:auto;overflow:visible}
   #ppPlane .pp-ground{position:absolute;left:50%;top:86%;width:78%;height:24%;transform:translate(-50%,-50%) scale(1);border-radius:50%;pointer-events:none;
-    background:radial-gradient(closest-side,rgba(4,6,12,.58) 0%,rgba(4,6,12,.30) 44%,rgba(4,6,12,0) 100%);filter:blur(7px);opacity:.6;animation:ppGround 3.6s ease-in-out infinite}
+    background:radial-gradient(closest-side,rgba(4,6,12,.58) 0%,rgba(4,6,12,.30) 44%,rgba(4,6,12,0) 100%);opacity:.6;animation:ppGround 3.6s ease-in-out infinite;will-change:transform,opacity}
   #ppPlane .pp-wake{position:absolute;left:50%;top:70%;width:152%;height:auto;transform:translateX(-50%);overflow:visible;z-index:-1}
-  .pp-wake path{fill:none;stroke:var(--pp-wake);stroke-linecap:round;stroke-dasharray:44 130;animation:ppWake 1.5s linear infinite;opacity:.82;filter:drop-shadow(0 0 4px var(--pp-glow))}
+  .pp-wake path{fill:none;stroke:var(--pp-wake);stroke-linecap:round;stroke-dasharray:44 130;animation:ppWake 1.5s linear infinite;opacity:.82}
   .pp-wake .w1{stroke-width:2.4}
   .pp-wake .w2{stroke-width:1.8;animation-delay:-.5s}
   .pp-wake .w3{stroke-width:1.5;animation-delay:-1s}
@@ -328,8 +328,8 @@
   #ppBottom{position:absolute;z-index:3;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 36px));bottom:calc(20px + env(safe-area-inset-bottom,0px));text-align:center}
   #ppCap{font-size:11.5px;letter-spacing:.02em;color:rgba(248,244,236,.9);text-shadow:0 1px 10px rgba(0,0,0,.72);margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #ppBar{position:relative;height:3px;border-radius:99px;background:rgba(255,255,255,.22);box-shadow:0 1px 8px rgba(0,0,0,.35)}
-  #ppBar>i{position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--pp-fill1),var(--pp-fill2));box-shadow:0 0 12px rgba(255,160,100,.6)}
-  #ppBar>b{position:absolute;top:50%;left:0%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#fff4e2;box-shadow:0 0 12px 2px rgba(255,185,115,.85)}
+  #ppBar>i{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 50%;transform:scaleX(0);border-radius:99px;background:linear-gradient(90deg,var(--pp-fill1),var(--pp-fill2));box-shadow:0 0 12px rgba(255,160,100,.6);will-change:transform}
+  #ppBar>b{position:absolute;top:50%;left:0%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#fff4e2;box-shadow:0 0 12px 2px rgba(255,185,115,.85);will-change:transform}
   #ppFade{position:absolute;inset:0;z-index:6;background:#070a0e;opacity:0;pointer-events:none}
   #ppLights{position:absolute;inset:0;width:100%;height:100%;z-index:1;mix-blend-mode:screen;pointer-events:none}
   /* 지평선 대기 안개: 먼 산·지평선 경계를 시간대 색으로 부드럽게 녹이는 그라데이션 (JS가 horizonY 기준으로 채움) */
@@ -575,6 +575,15 @@ const lerp = (a,b,t) => a + (b-a)*t;
 const smooth = (edge0, edge1, x) => { const t = clamp((x-edge0)/(edge1-edge0),0,1); return t*t*(3-2*t); };
 const pad2 = n => String(n).padStart(2,'0');
 
+/* v3: 모바일 렉 수술 — 모드·기기별 렌더링 예산
+   · pixelRatio 상한: 종이비행기 모드·모바일 UA·뷰포트 ≤640px → 1.0, 그 외 1.5
+   · paperplane: antialias OFF, 3D 건물 기본 OFF(?bld=1 로 켜기), 저공 pitch 완화 */
+const BOOT_QP = new URLSearchParams(location.search);
+const PP_BOOT = BOOT_QP.get('mode') === 'paperplane';
+const UA_MOBILE = /Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+function isLiteRender(){ return PP_BOOT || UA_MOBILE || window.innerWidth <= 640; }
+function pixelCap(){ return isLiteRender() ? 1.0 : 1.5; }
+
 function nowKST(){ const d = new Date(Date.now()+KST); return {y:d.getUTCFullYear(), m:d.getUTCMonth(), d:d.getUTCDate(), h:d.getUTCHours(), mi:d.getUTCMinutes(), wd:d.getUTCDay()}; }
 function kstDate(mins){ // Date object representing KST wall clock hour/min (offset tricked for solar math)
   const n = nowKST();
@@ -689,7 +698,8 @@ const state = {
   cloud: .5,
   lights: 1,
   stars: 1,
-  bld: 1,
+  /* paperplane 모드에서는 3D 건물 기본 OFF(?bld=1 로 켬) — 원거리 벡터 타일·fill-extrusion 부하 제거 */
+  bld: (PP_BOOT && BOOT_QP.get('bld') !== '1') ? 0 : 1,
   autoTime: false,
   flying: null,
   tour: null,
@@ -839,7 +849,7 @@ try { map = new maplibregl.Map({
       }},
       { id:'snow', type:'raster', source:'snow', paint:{'raster-opacity':state.snow,'raster-fade-duration':0,'raster-resampling':'linear'} },
       { id:'bld3d', type:'fill-extrusion', source:'bld', 'source-layer':'buildings',
-        minzoom: 14,
+        minzoom: isLiteRender() ? 14.5 : 14,
         filter: ['!=', ['get','hide_3d'], true],
         paint: {
           'fill-extrusion-color': '#d8d0c0',
@@ -855,6 +865,9 @@ try { map = new maplibregl.Map({
   center:[128.42,38.02], zoom:11.2, pitch:80, bearing:320,
   maxPitch:85, minZoom:3.1, maxZoom:16,
   attributionControl:false, fadeDuration:0,
+  crossSourceCollisions:false,
+  antialias: !isLiteRender(),
+  pixelRatio: Math.min(window.devicePixelRatio || 1, pixelCap()),
   renderWorldCopies:false,
   dragRotate:true
 }); } catch(error) {
@@ -870,6 +883,8 @@ function wakeMap(){
   if(mapReady) return;
   mapReady = true;
   try{ map.setTerrain({source:'dem', exaggeration:terrainEx()}); }catch(e){}
+  /* paperplane 모드: 3D 건물 레이어 기본 숨김(?bld=1 이면 켬) — 벡터 타일 요청 자체를 줄인다 */
+  try{ if(PP_BOOT && BOOT_QP.get('bld') !== '1') map.setLayoutProperty('bld3d','visibility','none'); }catch(e){}
   applySky();
   if(!cameraInit){ cameraInit = true; initCamera(); }
   applyPendingCamera();
@@ -1007,19 +1022,20 @@ function applyBuildingStyle(){
    6. overlays: stars / clouds / city lights
    ========================================================= */const cvStars = $('#fx-stars'), cvClouds = $('#fx-clouds'), cvLights = $('#fx-lights'), cvSky = $('#fx-sky');
 const cxStars = cvStars.getContext('2d'), cxClouds = cvClouds.getContext('2d'), cxLights = cvLights.getContext('2d'), cxSky = cvSky.getContext('2d');
-let W = 0, H = 0, DPR = Math.min(2, window.devicePixelRatio || 1);
+let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, pixelCap());
 let STAR = [], starBuf = null;
 
 function fade(c,a){ const r = parseColor(c); return 'rgba(' + Math.round(r[0]) + ',' + Math.round(r[1]) + ',' + Math.round(r[2]) + ',' + a + ')'; }
 
 function resizeFx(){
-  W = window.innerWidth; H = window.innerHeight; DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight; DPR = Math.min(window.devicePixelRatio || 1, pixelCap());
   [cvStars, cvClouds, cvLights, cvSky].forEach(c => { c.width = Math.round(W*DPR); c.height = Math.round(H*DPR); });
   [cxStars, cxClouds, cxLights, cxSky].forEach(x => x.setTransform(DPR,0,0,DPR,0,0));
   buildStars(); buildCloudTex();
   const cmp = $('#compass');
   cmp.width = Math.round(cmp.clientWidth*DPR); cmp.height = Math.round(34*DPR);
   drawCompass();
+  if(PP.active){ PP._barW = 0; ppHazeKey = ''; ppHazeUpdate(); }
 }
 window.addEventListener('resize', resizeFx);
 
@@ -1805,15 +1821,22 @@ function frame(ts){
 }
 function frameBody(ts){
   if(state.flying) flightFrame(ts);
-  if(PP.active){ ppFrame(ts); if(ts - (frameBody._ppl || 0) > 45){ frameBody._ppl = ts; ppLightsDraw(); } }
-  if(ts - fxLast > 38){
+  if(PP.active){
+    ppFrame(ts);
+    /* ppLights 캔버스는 7fps 정도로만 다시 그림 (예전 ~22fps → 스로틀) */
+    if(ts - (frameBody._ppl || 0) > 140){ frameBody._ppl = ts; ppLightsDraw(); }
+  }
+  /* 2D 오버레이 캔버스: paperplane 에선 ~14fps 로 낮춰 WebGL 프레임에 시간을 양보 */
+  const fxGap = PP.active ? 70 : 38;
+  if(ts - fxLast > fxGap){
     fxLast = ts;
     drawSky();
     drawClouds(ts);
     drawStarsNow(ts);
     drawLights(ts);
   }
-  if(ts - hudLast > 90){
+  /* paperplane 에선 HUD·나침반이 숨겨져 있으니 DOM 갱신도 건너뛴다 */
+  if(!PP.active && ts - hudLast > 90){
     hudLast = ts;
     drawCompass();
     hudTick();
@@ -1981,10 +2004,11 @@ const PP_PLACES = {
   jeju:    {name:'제주',        short:'제주', lat:33.4996, lng:126.5312}
 };
 const PP = {
-  active:false, started:0, dur:100000, loop:true, from:null, to:null,
-  timeKey:'sunset', e:0, s:0, bank:0, lastHdg:null, _ended:false, paused:false, _pauseAt:0
+  active:false, started:0, dur:140000, loop:true, from:null, to:null,
+  timeKey:'sunset', e:0, s:0, bank:0, lastHdg:null, _ended:false, paused:false, _pauseAt:0, _barW:0, _fo:-1
 };
-const PP_ZLOW = 14.5, PP_ZMID = 13.25, PP_PLOW = 83.0, PP_PMID = 79.5;
+/* v3: pitch 83.0→72.0 (중간 79.5→68.0) — 지평선 너머 원거리 타일 수요가 줄어 타일 로딩·abort 폭주가 사라진다 */
+const PP_ZLOW = 14.5, PP_ZMID = 13.25, PP_PLOW = 72.0, PP_PMID = 68.0;
 
 function ppTimeMinutes(key){
   if(key === 'day') return 14*60 + 10;
@@ -2036,7 +2060,7 @@ function ppPlace(x, fallbackKey){
 }
 /* 시간 진행 e(0..1) → 경로 진행 s(0..1). 출발·도착 근처는 천천히, 중간은 빠르게 */
 function ppWarp(e){
-  const A = .86;
+  const A = .50; /* v3: 예전 .86 → 중앙 1.5x·끝 0.5x 로 속도를 더 일정하게 */
   return clamp(e - A*Math.sin(2*Math.PI*e)/(2*Math.PI), 0, 1);
 }
 /* e가 양 끝일수록 0(저공), 중간일수록 1(살짝 높이) */
@@ -2087,7 +2111,8 @@ function ppStart(opts){
   if(!PP.active) document.body.classList.add('paperplane');
   const tm = ppNormalizeTime(o.time);
   PP.from = from; PP.to = to;
-  PP.dur = clamp(Number(o.duration) || 100000, 8000, 600000);
+  PP.dur = clamp(Number(o.duration) || 140000, 8000, 600000); /* v3: 기본 100s→140s, 타일이 따라올 여유 */
+  PP._barW = 0; PP._fo = -1;
   PP.loop = o.loop !== false;
   PP._ended = false;
   PP.lastHdg = null; PP.bank = 0; PP.e = 0; PP.s = 0;
@@ -2102,6 +2127,7 @@ function ppStart(opts){
   try{ map._elevationFreeze = false; }catch(e){}
   try{ map.stop(); }catch(e){}
   ppFrame(PP.started, true);
+  ppHazeKey = ''; ppHazeUpdate();   /* pitch 가 바뀐 뒤 지평선 기준으로 1회 계산 */
   return true;
 }
 function ppStop(){
@@ -2142,10 +2168,13 @@ function ppFrame(ts, force){
   const zoom = lerp(PP_ZLOW, PP_ZMID, mid);
   const pitch = lerp(PP_PLOW, PP_PMID, mid);
   map.jumpTo({center:[p.lng, p.lat], zoom, pitch, bearing: hdg + Math.sin(tsec * 0.62) * 1.1});
-  ppHazeUpdate();
+  /* v3: ppHazeUpdate() 는 여기서 매 프레임 호출하지 않는다 — 시작·시간대 전환·리사이즈 때 1회만 */
   const fill = $('#ppFill'), dot = $('#ppDot');
-  if(fill) fill.style.width = (e * 100).toFixed(2) + '%';
-  if(dot) dot.style.left = (e * 100).toFixed(2) + '%';
+  if(fill) fill.style.transform = 'scaleX(' + e.toFixed(4) + ')';
+  if(dot){
+    if(!PP._barW) PP._barW = ($('#ppBar') ? $('#ppBar').clientWidth : 0) || 1;
+    dot.style.transform = 'translateX(' + (e * PP._barW).toFixed(1) + 'px)';
+  }
   const plane = $('#ppPlane');
   if(plane){
     const bob = Math.sin(tsec * 1.7) * 3.2 + Math.sin(tsec * 0.9 + 1.4) * 1.4;
@@ -2154,9 +2183,8 @@ function ppFrame(ts, force){
   const fade = $('#ppFade');
   if(fade){
     let fo = 0;
-    if(PP.loop && raw >= 1) fo = Math.max(fo, 0);
     if(PP.loop){ if(e > 0.985) fo = smooth(0.985, 1, e); else if(e < 0.012) fo = 1 - smooth(0, 0.012, e); }
-    fade.style.opacity = fo.toFixed(3);
+    if(PP._fo !== fo){ PP._fo = fo; fade.style.opacity = fo.toFixed(3); }
   }
 }
 
@@ -2176,7 +2204,7 @@ function ppLightsDraw(){
     ppLights.w = w; ppLights.h = h; ppLights.dots = [];
     let seed = 1234;
     const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
-    const N = Math.round(w*h/3500);
+    const N = Math.round(w*h/4200);
     for(let i=0;i<N;i++){
       const yb = Math.pow(rnd(), .9);
       ppLights.dots.push({x: rnd()*w, y: 0.34*h + yb*0.34*h, r: .55 + Math.pow(rnd(), 2.4)*2.0,
