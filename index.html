@@ -310,18 +310,18 @@
   /* 후방 추격 각도: 살짝 앞으로 눕힌(rotateX 57°) 글라이딩 실루엣 + 전방 원근 */
   #ppPlane{position:absolute;z-index:3;left:50%;top:63%;width:clamp(178px,43vw,240px);will-change:transform;transform:translate(-50%,-50%);
     perspective:640px;perspective-origin:50% 28%}
-  #ppPlane .pp-bob{transform-style:preserve-3d;animation:ppFloat 6s ease-in-out infinite;will-change:transform}
+  #ppPlane .pp-bob{transform-style:preserve-3d;animation:ppFloat 9s ease-in-out infinite;will-change:transform}
   #ppPlane .pp-tilt{transform-style:preserve-3d;transform:rotateX(57deg) rotateZ(-3deg)}
   #ppPlane .pp-svg{display:block;width:100%;height:auto;overflow:visible}
   #ppPlane .pp-ground{position:absolute;left:50%;top:86%;width:78%;height:24%;transform:translate(-50%,-50%) scale(1);border-radius:50%;pointer-events:none;
-    background:radial-gradient(closest-side,rgba(4,6,12,.58) 0%,rgba(4,6,12,.30) 44%,rgba(4,6,12,0) 100%);opacity:.6;animation:ppGround 6s ease-in-out infinite;will-change:transform,opacity}
+    background:radial-gradient(closest-side,rgba(4,6,12,.58) 0%,rgba(4,6,12,.30) 44%,rgba(4,6,12,0) 100%);opacity:.6;animation:ppGround 9s ease-in-out infinite;will-change:transform,opacity}
   #ppPlane .pp-wake{position:absolute;left:50%;top:70%;width:152%;height:auto;transform:translateX(-50%);overflow:visible;z-index:-1}
-  .pp-wake path{fill:none;stroke:var(--pp-wake);stroke-linecap:round;stroke-dasharray:44 130;animation:ppWake 2.6s linear infinite;opacity:.6}
+  .pp-wake path{fill:none;stroke:var(--pp-wake);stroke-linecap:round;stroke-dasharray:44 130;animation:ppWake 4.5s linear infinite;opacity:.38}
   .pp-wake .w1{stroke-width:2.4}
-  .pp-wake .w2{stroke-width:1.8;animation-delay:-.87s}
-  .pp-wake .w3{stroke-width:1.5;animation-delay:-1.73s}
-  .pp-wake .w4{stroke-width:1.1;animation-delay:-.49s}
-  .pp-wake .w5{stroke-width:1.1;animation-delay:-1.35s}
+  .pp-wake .w2{stroke-width:1.8;animation-delay:-1.5s}
+  .pp-wake .w3{stroke-width:1.5;animation-delay:-3s}
+  .pp-wake .w4{stroke-width:1.1;animation-delay:-.85s}
+  .pp-wake .w5{stroke-width:1.1;animation-delay:-2.34s}
   @keyframes ppWake{from{stroke-dashoffset:0}to{stroke-dashoffset:-174}}
   @keyframes ppFloat{0%,100%{transform:translateY(-1px)}50%{transform:translateY(1.6px)}}
   @keyframes ppGround{0%,100%{transform:translate(-50%,-50%) scale(.97);opacity:.5}50%{transform:translate(-50%,-50%) scale(1.02);opacity:.66}}
@@ -2004,11 +2004,12 @@ const PP_PLACES = {
   jeju:    {name:'제주',        short:'제주', lat:33.4996, lng:126.5312}
 };
 const PP = {
-  active:false, started:0, dur:360000, loop:true, from:null, to:null,
+  active:false, started:0, dur:900000, loop:true, from:null, to:null,
   timeKey:'sunset', e:0, s:0, bank:0, lastHdg:null, _ended:false, paused:false, _pauseAt:0, _barW:0, _fo:-1
 };
 /* v3: pitch 83.0→72.0 (중간 79.5→68.0) — 지평선 너머 원거리 타일 수요가 줄어 타일 로딩·abort 폭주가 사라진다 */
-const PP_ZLOW = 14.5, PP_ZMID = 13.25, PP_PLOW = 72.0, PP_PMID = 68.0;
+/* v5: 저공 zoom 14.5→13.75 (중간 13.25→12.75) — 지면 패럴랙스 체감 속도를 0.5~0.8배 더 느리게 */
+const PP_ZLOW = 13.75, PP_ZMID = 12.75, PP_PLOW = 72.0, PP_PMID = 68.0;
 
 function ppTimeMinutes(key){
   if(key === 'day') return 14*60 + 10;
@@ -2060,7 +2061,7 @@ function ppPlace(x, fallbackKey){
 }
 /* 시간 진행 e(0..1) → 경로 진행 s(0..1). 출발·도착 근처는 천천히, 중간은 빠르게 */
 function ppWarp(e){
-  const A = .25; /* v4: .50 → .25 (중앙 1.25x·끝 0.75x) — 급가속 줄이고 일정한 활강 리듬 */
+  const A = .08; /* v5: .25 → .08 (중앙 1.08x·끝 0.92x) — 사실상 등속 활강 */
   return clamp(e - A*Math.sin(2*Math.PI*e)/(2*Math.PI), 0, 1);
 }
 /* e가 양 끝일수록 0(저공), 중간일수록 1(살짝 높이) */
@@ -2111,7 +2112,7 @@ function ppStart(opts){
   if(!PP.active) document.body.classList.add('paperplane');
   const tm = ppNormalizeTime(o.time);
   PP.from = from; PP.to = to;
-  PP.dur = clamp(Number(o.duration) || 360000, 8000, 600000); /* v4: 기본 140s→360s — 바람 타고 천천히 미끄러지는 느긋한 리듬 */
+  PP.dur = clamp(Number(o.duration) || 900000, 8000, 1800000); /* v5: 기본 360s→900s(15분) — 초슬로우 활강 */
   PP._barW = 0; PP._fo = -1;
   PP.loop = o.loop !== false;
   PP._ended = false;
@@ -2162,12 +2163,12 @@ function ppFrame(ts, force){
   PP.lastHdg = hdg;
   PP.bank += (clamp(dh * 6, -1.4, 1.4) - PP.bank) * 0.075; /* v4: 뱅킹 반응 더 완만하게 (0.12→0.075) */
   const tsec = (now - PP.started) / 1000;
-  const sway = Math.sin(tsec * 0.40) * 1.8 + Math.sin(tsec * 0.86 + 0.8) * 0.6; /* v4: 흔들림 주기·진폭 은은하게 */
+  const sway = Math.sin(tsec * 0.26) * 1.8 + Math.sin(tsec * 0.56 + 0.8) * 0.6; /* v5: sway 속도 ×0.65 */
   const bank = sway + PP.bank;
   const mid = ppElev(e);
   const zoom = lerp(PP_ZLOW, PP_ZMID, mid);
   const pitch = lerp(PP_PLOW, PP_PMID, mid);
-  map.jumpTo({center:[p.lng, p.lat], zoom, pitch, bearing: hdg + Math.sin(tsec * 0.40) * 0.9});
+  map.jumpTo({center:[p.lng, p.lat], zoom, pitch, bearing: hdg + Math.sin(tsec * 0.26) * 0.9});
   /* v3: ppHazeUpdate() 는 여기서 매 프레임 호출하지 않는다 — 시작·시간대 전환·리사이즈 때 1회만 */
   const fill = $('#ppFill'), dot = $('#ppDot');
   if(fill) fill.style.transform = 'scaleX(' + e.toFixed(4) + ')';
@@ -2177,7 +2178,7 @@ function ppFrame(ts, force){
   }
   const plane = $('#ppPlane');
   if(plane){
-    const bob = Math.sin(tsec * 1.05) * 2.2 + Math.sin(tsec * 0.56 + 1.4) * 0.9; /* v4: 부유 주기 ~3.7s→~6s, 진폭 축소 */
+    const bob = Math.sin(tsec * 0.68) * 2.2 + Math.sin(tsec * 0.36 + 1.4) * 0.9; /* v5: bob 속도 ×0.65 (~6s→~9s) */
     plane.style.transform = 'translate(-50%,-50%) translateY(' + bob.toFixed(2) + 'px) rotate(' + bank.toFixed(2) + 'deg)';
   }
   const fade = $('#ppFade');
@@ -2240,7 +2241,7 @@ function apiFlyNow(p){
   });
 }
 window.ONNURI = {
-  version: '1.1.0',
+  version: '1.2.0',
   get embed(){ return body_embed; },
   get ready(){ return mapReady; },
   flyTo(lat, lng, zoom, pitch, bearing){
