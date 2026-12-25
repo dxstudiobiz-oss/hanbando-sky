@@ -274,6 +274,66 @@
 .liveSrc a{color:var(--frost)}
 .maplibregl-popup-content{background:#121922;color:#f4f0e9;border-radius:12px;font-size:12px;line-height:1.55;padding:12px 14px}
 .maplibregl-popup-tip{border-top-color:#121922!important}
+
+  /* ---------- 종이비행기 저공 활강 (하늘우체국 연동 시안) ---------- */
+  body.paperplane #brand, body.paperplane #hud, body.paperplane #timebar, body.paperplane #dock,
+  body.paperplane #panel, body.paperplane #compassWrap, body.paperplane #credit, body.paperplane #tourPill,
+  body.paperplane #toast, body.paperplane #intro{display:none!important}
+  body.paperplane .maplibregl-marker, body.paperplane .maplibregl-popup{display:none!important}
+  body.paperplane #fx-clouds{opacity:.32}
+  #pp{display:none;position:fixed;inset:0;z-index:40;pointer-events:none;color:#f8f4ec;
+    --pp-c1:#ffffff;--pp-c2:#fcf6ea;--pp-c3:#e9dec9;--pp-keel-l:rgba(110,100,86,.20);--pp-keel-r:rgba(255,255,255,.40);
+    --pp-line:#69718a;--pp-rim:#ffffff;--pp-shadow:rgba(6,10,18,.55);--pp-wake:rgba(255,255,255,.72);
+    --pp-glow:rgba(255,255,255,0);--pp-accent:#ffd19b;--pp-fill1:#ffd3a1;--pp-fill2:#ff9e6a}
+  #pp[data-time="sunset"]{--pp-c1:#fff8ee;--pp-c2:#ffe8cd;--pp-c3:#f5bf95;--pp-keel-l:rgba(150,80,60,.22);--pp-keel-r:rgba(255,244,230,.42);
+    --pp-line:#7d5852;--pp-rim:#fff1dc;--pp-shadow:rgba(30,12,20,.45);--pp-wake:rgba(255,232,205,.80);
+    --pp-glow:rgba(255,170,110,.26);--pp-accent:#ffd7a8;--pp-fill1:#ffd2a0;--pp-fill2:#ff8f6b}
+  #pp[data-time="night"]{--pp-c1:#f6faff;--pp-c2:#dde8fd;--pp-c3:#a2b7de;--pp-keel-l:rgba(40,55,95,.30);--pp-keel-r:rgba(230,240,255,.34);
+    --pp-line:#2a3552;--pp-rim:#eaf2ff;--pp-shadow:rgba(0,0,0,.55);--pp-wake:rgba(186,214,255,.80);
+    --pp-glow:rgba(150,190,255,.42);--pp-accent:#ffd7a8;--pp-fill1:#ffd2a0;--pp-fill2:#ff9169}
+  body.paperplane #pp{display:block}
+  body.paperplane[data-pptime="sunset"] #map .maplibregl-canvas{filter:saturate(1.28) contrast(1.05)}
+  body.paperplane[data-pptime="night"] #map .maplibregl-canvas{filter:saturate(1.12) brightness(1.03)}
+  #ppShade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(4,8,14,.36) 0%,rgba(4,8,14,0) 17%,rgba(4,8,14,0) 70%,rgba(4,8,14,.5) 100%)}
+  #pp[data-time="sunset"] #ppShade{background:
+    radial-gradient(120% 55% at 60% 33%,rgba(255,186,120,.36),rgba(255,142,92,.11) 45%,rgba(255,140,90,0) 70%),
+    linear-gradient(to bottom,rgba(36,20,44,.36) 0%,rgba(26,12,28,0) 19%,rgba(26,12,28,0) 64%,rgba(18,8,10,.5) 100%)}
+  #ppHead{position:absolute;z-index:3;left:18px;top:calc(15px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:7px;
+    font-size:14.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;
+    text-shadow:0 1px 14px rgba(0,0,0,.72),0 0 2px rgba(0,0,0,.5)}
+  #ppHead i{font-style:normal;color:var(--pp-accent);font-weight:500;opacity:.95;text-shadow:0 0 12px rgba(255,180,110,.5)}
+  #ppTimes{position:absolute;z-index:3;right:14px;top:calc(12px + env(safe-area-inset-top,0px));display:flex;gap:5px;pointer-events:auto}
+  #ppTimes button{padding:6px 11px;border-radius:999px;font-size:11.5px;letter-spacing:.02em;color:rgba(244,240,233,.86);
+    background:rgba(10,14,19,.42);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);
+    transition:background .2s,color .2s,box-shadow .2s}
+  #ppTimes button.on{background:linear-gradient(135deg,var(--pp-fill1),var(--pp-fill2));color:#221507;font-weight:700;border-color:transparent;box-shadow:0 2px 14px rgba(255,150,90,.4)}
+  /* 후방 추격 각도: 살짝 앞으로 눕힌(rotateX 57°) 글라이딩 실루엣 + 전방 원근 */
+  #ppPlane{position:absolute;z-index:3;left:50%;top:63%;width:clamp(178px,43vw,240px);will-change:transform;transform:translate(-50%,-50%);
+    perspective:640px;perspective-origin:50% 28%}
+  #ppPlane .pp-bob{transform-style:preserve-3d;animation:ppFloat 3.6s ease-in-out infinite}
+  #ppPlane .pp-tilt{transform-style:preserve-3d;transform:rotateX(57deg) rotateZ(-3deg)}
+  #ppPlane .pp-svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 0 18px var(--pp-glow)) drop-shadow(0 5px 9px var(--pp-shadow))}
+  #ppPlane .pp-ground{position:absolute;left:50%;top:86%;width:78%;height:24%;transform:translate(-50%,-50%) scale(1);border-radius:50%;pointer-events:none;
+    background:radial-gradient(closest-side,rgba(4,6,12,.58) 0%,rgba(4,6,12,.30) 44%,rgba(4,6,12,0) 100%);filter:blur(7px);opacity:.6;animation:ppGround 3.6s ease-in-out infinite}
+  #ppPlane .pp-wake{position:absolute;left:50%;top:70%;width:152%;height:auto;transform:translateX(-50%);overflow:visible;z-index:-1}
+  .pp-wake path{fill:none;stroke:var(--pp-wake);stroke-linecap:round;stroke-dasharray:44 130;animation:ppWake 1.5s linear infinite;opacity:.82;filter:drop-shadow(0 0 4px var(--pp-glow))}
+  .pp-wake .w1{stroke-width:2.4}
+  .pp-wake .w2{stroke-width:1.8;animation-delay:-.5s}
+  .pp-wake .w3{stroke-width:1.5;animation-delay:-1s}
+  .pp-wake .w4{stroke-width:1.1;animation-delay:-.28s}
+  .pp-wake .w5{stroke-width:1.1;animation-delay:-.78s}
+  @keyframes ppWake{from{stroke-dashoffset:0}to{stroke-dashoffset:-174}}
+  @keyframes ppFloat{0%,100%{transform:translateY(-1.5px)}50%{transform:translateY(2.5px)}}
+  @keyframes ppGround{0%,100%{transform:translate(-50%,-50%) scale(.95);opacity:.52}50%{transform:translate(-50%,-50%) scale(1.04);opacity:.72}}
+  #ppBottom{position:absolute;z-index:3;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 36px));bottom:calc(20px + env(safe-area-inset-bottom,0px));text-align:center}
+  #ppCap{font-size:11.5px;letter-spacing:.02em;color:rgba(248,244,236,.9);text-shadow:0 1px 10px rgba(0,0,0,.72);margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ppBar{position:relative;height:3px;border-radius:99px;background:rgba(255,255,255,.22);box-shadow:0 1px 8px rgba(0,0,0,.35)}
+  #ppBar>i{position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--pp-fill1),var(--pp-fill2));box-shadow:0 0 12px rgba(255,160,100,.6)}
+  #ppBar>b{position:absolute;top:50%;left:0%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#fff4e2;box-shadow:0 0 12px 2px rgba(255,185,115,.85)}
+  #ppFade{position:absolute;inset:0;z-index:6;background:#070a0e;opacity:0;pointer-events:none}
+  #ppLights{position:absolute;inset:0;width:100%;height:100%;z-index:1;mix-blend-mode:screen;pointer-events:none}
+  /* 지평선 대기 안개: 먼 산·지평선 경계를 시간대 색으로 부드럽게 녹이는 그라데이션 (JS가 horizonY 기준으로 채움) */
+  #ppHaze{position:absolute;inset:0;z-index:2;pointer-events:none;background:none}
 </style>
 </head>
 <body>
@@ -288,6 +348,53 @@
 <canvas class="fx" id="fx-lights"></canvas>
 <div class="fx" id="vignette"></div>
 <div class="fx" id="grain"></div>
+
+<!-- 종이비행기 저공 활강 (하늘우체국 연동 시안) -->
+<div id="pp" data-time="sunset" aria-hidden="true">
+  <div id="ppShade"></div>
+  <canvas id="ppLights" aria-hidden="true"></canvas>
+  <div id="ppHaze"></div>
+  <div id="ppHead"><span id="ppFrom">서울 남산</span><i>→</i><span id="ppTo">부산 해운대</span></div>
+  <div id="ppTimes"><button type="button" data-t="day">낮</button><button type="button" data-t="sunset">노을</button><button type="button" data-t="night">밤</button></div>
+  <div id="ppPlane">
+    <svg class="pp-wake" viewBox="0 0 240 220" aria-hidden="true">
+      <path class="w1" d="M120 4 C 112 60, 100 130, 84 214"/>
+      <path class="w2" d="M120 4 C 128 62, 142 132, 160 210"/>
+      <path class="w3" d="M120 4 C 118 70, 116 140, 116 218"/>
+      <path class="w4" d="M120 4 C 100 52, 70 108, 34 168"/>
+      <path class="w5" d="M120 4 C 140 52, 172 110, 208 166"/>
+    </svg>
+    <div class="pp-ground"></div>
+    <div class="pp-bob">
+      <div class="pp-tilt">
+        <svg class="pp-svg" viewBox="-132 -120 264 244" aria-hidden="true">
+          <defs>
+            <linearGradient id="ppGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style="stop-color:var(--pp-c1)"/>
+              <stop offset=".58" style="stop-color:var(--pp-c2)"/>
+              <stop offset="1" style="stop-color:var(--pp-c3)"/>
+            </linearGradient>
+            <linearGradient id="ppSheen" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" style="stop-color:var(--pp-rim);stop-opacity:.85"/>
+              <stop offset=".45" style="stop-color:var(--pp-rim);stop-opacity:.08"/>
+              <stop offset="1" style="stop-color:var(--pp-keel-l);stop-opacity:.35"/>
+            </linearGradient>
+          </defs>
+          <path d="M 0 -105 L 114 36 L 26 36 L 0 105 L -26 36 L -114 36 Z" fill="url(#ppGrad)"/>
+          <path d="M 0 -105 L -26 36 L 0 105 Z" fill="var(--pp-keel-l)"/>
+          <path d="M 0 -105 L 26 36 L 0 105 Z" fill="var(--pp-keel-r)"/>
+          <path d="M 0 -105 L -114 36 L -26 36 Z" fill="url(#ppSheen)"/>
+          <path d="M 0 -105 L 114 36 L 26 36 Z" fill="url(#ppSheen)" opacity=".45"/>
+          <path d="M 0 -105 L -26 36 L 0 105 L 26 36 Z" fill="none" stroke="var(--pp-line)" stroke-width="1.6" stroke-linejoin="round" opacity=".55"/>
+          <path d="M 0 -105 L 114 36 L 26 36 L 0 105 L -26 36 L -114 36 Z" fill="none" stroke="var(--pp-line)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M -112 35 L 0 -102 L 112 35" fill="none" stroke="var(--pp-rim)" stroke-width="1.7" stroke-linecap="round" opacity=".7"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div id="ppBottom"><div id="ppCap">서울 → 부산 · 바람 타고 이동 중</div><div id="ppBar"><i id="ppFill"></i><b id="ppDot"></b></div></div>
+  <div id="ppFade"></div>
+</div>
 
 <header id="brand">
   <div class="eyebrow"><a href="https://dxstudio.dev/" class="dx-map-home" aria-label="DX STUDIO 홈">DX STUDIO</a><details class="dx-map-projects"><summary>프로젝트 <span aria-hidden="true">⌄</span></summary><nav aria-label="프로젝트 이동"><a href="https://dxstudio.dev/prompts/"><strong>MotionPrompt</strong><small>AI 프롬프트</small></a><a href="https://dxstudio.dev/launchdesk/"><strong>LaunchDesk</strong><small>서비스 홍보</small></a><a href="https://dxstudio.dev/app-exchange/"><strong>AppConnect</strong><small>개발자 커뮤니티</small></a><a href="https://dxstudio.dev/games/"><strong>Game Lounge</strong><small>게임 · 앱</small></a><a href="https://dxstudio.dev/hanbando-sky/" aria-current="page"><strong>ONNURI</strong><small>3D 세계 지도</small></a><a href="https://dxstudio.dev/channels/"><strong>YouTube</strong><small>운영 채널</small></a></nav></details><span class="dot"></span><span>ONNURI</span></div>
@@ -765,6 +872,7 @@ function wakeMap(){
   try{ map.setTerrain({source:'dem', exaggeration:terrainEx()}); }catch(e){}
   applySky();
   if(!cameraInit){ cameraInit = true; initCamera(); }
+  applyPendingCamera();
   markSunTimes(); buildRailGradient();
   setTimeout(hideIntro, 400);
 }
@@ -772,8 +880,23 @@ map.on('style.load', wakeMap);
 map.on('load', wakeMap);
 setTimeout(wakeMap, 2500);
 map.on('idle', () => { if(!document.getElementById('intro').classList.contains('gone')) hideIntro(); });
-map.on('moveend', () => { updateSnowOpacity(); });
+map.on('moveend', () => {
+  introActive = false;
+  updateSnowOpacity();
+  releaseElevationFreeze();
+});
 map.on('error', e => { /* tile errors are non-fatal */ });
+
+/* MapLibre 4.7.1: flyTo/easeTo가 끝나도 내부 _elevationFreeze가 켜진 채 남아
+   transform.elevation(= 카메라 기준 지형 고도)이 마지막으로 계산된 값(지형 고도 ~700m 등)에
+   고정된다. 그래서 페이지 로드 직후 ONNURI.flyTo를 부르면 카메라 고도가 어긋난다.
+   ease가 끝난 뒤 해제해 지형 고도를 실제 값으로 따라가게 한다. */
+function releaseElevationFreeze(){
+  try{
+    const terrainOn = map.getTerrain ? !!map.getTerrain() : !!map.terrain;
+    if(terrainOn && map.isEasing && !map.isEasing()) map._elevationFreeze = false;
+  }catch(e){}
+}
 
 /* =========================================================
    5. solar + palette
@@ -1115,14 +1238,16 @@ function drawClouds(t){
 let lightsDrawn = 0;
 function drawLights(t){
   cxLights.clearRect(0,0,W,H);
-  const n = clamp(sunState.night*1.02 + sunState.dusk*.30 - .06, 0, 1) * state.lights;
+  const ppBoost = (document.body.classList.contains("paperplane") && PP.active) ? 1.9 : 1;
+  const n = clamp(clamp(sunState.night*1.02 + sunState.dusk*.30 - .06, 0, 1) * state.lights * ppBoost, 0, 1);
   if(n <= .015 || !mapReady) return;
   const z = map.getZoom();
   const pitch = map.getPitch();
   /* 지평선 y: pitch가 클수록 화면 위쪽으로 올라온다 (세로 화각 36.87° → 초점거리 1.5H) */
   const horizonY = H*0.5 - 1.5*H*Math.tan(Math.max(0, 90 - pitch)*RAD);
+  const ppMode = document.body.classList.contains('paperplane') && PP.active;
   const fadeStart = horizonY + H*0.02;   /* 지평선 바로 아래 */
-  const fadeFull  = horizonY + H*0.30;   /* 여기부터 원래 밝기 */
+  const fadeFull  = horizonY + H*(ppMode ? 0.55 : 0.30);   /* 여기부터 원래 밝기 (저공 활강은 가까운 도시까지 밝게) */
   const ctr = map.getCenter(), brg = map.getBearing();
   cxLights.globalCompositeOperation = 'screen';
   lightsDrawn = 0;
@@ -1135,9 +1260,9 @@ function drawLights(t){
     const p = map.project([lng,lat]);
     if(p.x < -80 || p.x > W+80 || p.y < -80 || p.y > H+80) continue;
     /* 지평선·원거리 감쇠: 수평선 쪽으로 갈수록 작고 흐리게 */
-    const near = smooth(fadeStart, fadeFull, p.y) * behind;
+    const near = smooth(fadeStart, ppMode ? horizonY + H*0.13 : fadeFull, p.y) * behind;
     if(near <= .02) continue;
-    const r = clamp(w * (4.0 + Math.max(0, z-4)*2.45), 2.6, 22) * (.58 + .42*near);
+    const r = clamp(w * (4.0 + Math.max(0, z-4)*2.45), 2.6, 22) * (ppMode ? 1.3 : 1) * (.58 + .42*near);
     const a = n * clamp(.42 + w*.72, .26, 1) * Math.pow(near, 1.3);
     lightsDrawn++;
     if(w > .35){
@@ -1680,6 +1805,7 @@ function frame(ts){
 }
 function frameBody(ts){
   if(state.flying) flightFrame(ts);
+  if(PP.active){ ppFrame(ts); if(ts - (frameBody._ppl || 0) > 45){ frameBody._ppl = ts; ppLightsDraw(); } }
   if(ts - fxLast > 38){
     fxLast = ts;
     drawSky();
@@ -1724,6 +1850,10 @@ function bindUI(){
   $$('#autoSeg button').forEach(b => b.classList.toggle('on', b.dataset.a === 'off'));
 
   $('#timeSlider').addEventListener('input', e => { setTime(parseInt(e.target.value,10)); stopTour(); exitFlight(true); });
+  $$('#ppTimes button').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.t;
+    ppSetTime(k, ppTimeMinutes(k));
+  }));
   $('#snowSlider').addEventListener('input', e => setSnow(parseInt(e.target.value,10)/100));
   $('#cloudSlider').addEventListener('input', e => setCloud(parseInt(e.target.value,10)/100));
   $('#lightSlider').addEventListener('input', e => setLightsLayer(parseInt(e.target.value,10)/100));
@@ -1772,6 +1902,15 @@ function bindUI(){
 /* =========================================================
    16. boot
    ========================================================= */
+let introTimer = 0, introActive = false, pendingApiFly = null, pendingPP = null;
+function cancelIntro(){
+  if(introTimer){ clearTimeout(introTimer); introTimer = 0; }
+  if(introActive){ introActive = false; try{ map.stop(); }catch(e){} }
+}
+function applyPendingCamera(){
+  if(pendingPP){ const o = pendingPP; pendingPP = null; cancelIntro(); ppStart(o); return; }
+  if(pendingApiFly){ const p = pendingApiFly; pendingApiFly = null; cancelIntro(); apiFlyNow(p); }
+}
 function initCamera(){
   const n = nowKST();
   setTime(n.h*60 + n.mi, {silent:true});
@@ -1782,7 +1921,10 @@ function initCamera(){
   const v = viewFor(base);
   const target = {center: mobile ? [128.46, 38.12] : [128.42, 38.02], zoom:v.zoom, pitch:v.pitch, bearing:v.bearing};
   map.jumpTo({center:[127.9,36.6], zoom: mobile ? 4.6 : 5.0, pitch:22, bearing:340});
-  setTimeout(() => {
+  introTimer = setTimeout(() => {
+    introTimer = 0;
+    if(pendingApiFly || pendingPP || PP.active) return;
+    introActive = true;
     map.flyTo({center:target.center, zoom:target.zoom, pitch:target.pitch, bearing:target.bearing,
                duration:6200, essential:true, curve:1.42});
   }, 900);
@@ -1793,6 +1935,16 @@ function boot(){
   const EMBED = QP.get('embed') === '1' || QP.get('ui') === 'minimal' || QP.get('embed') === 'true';
   body_embed = EMBED;
   if(EMBED) document.body.classList.add('embed');
+  if(QP.get('mode') === 'paperplane'){
+    pendingPP = {
+      from: QP.get('from') || 'seoul',
+      to: QP.get('to') || 'busan',
+      time: QP.get('time') || (QP.has('t') ? QP.get('t') : 'sunset'),
+      duration: QP.get('duration') ? Number(QP.get('duration')) : undefined,
+      start: QP.get('start') ? Number(QP.get('start')) : undefined,
+      loop: QP.get('loop') !== '0'
+    };
+  }
   resizeFx();
   buildRailGradient();
   markSunTimes();
@@ -1819,26 +1971,265 @@ function boot(){
 }
 
 /* =========================================================
-   17. native app bridge (?embed=1)
+   17. 종이비행기 저공 활강 (하늘우체국 연동 시안)
+   ========================================================= */
+const PP_PLACES = {
+  seoul:   {name:'서울 남산',   short:'서울', lat:37.5512, lng:126.9882},
+  busan:   {name:'부산 해운대', short:'부산', lat:35.1587, lng:129.1604},
+  incheon: {name:'인천',        short:'인천', lat:37.4563, lng:126.7052},
+  tokyo:   {name:'도쿄',        short:'도쿄', lat:35.6762, lng:139.6503},
+  jeju:    {name:'제주',        short:'제주', lat:33.4996, lng:126.5312}
+};
+const PP = {
+  active:false, started:0, dur:100000, loop:true, from:null, to:null,
+  timeKey:'sunset', e:0, s:0, bank:0, lastHdg:null, _ended:false, paused:false, _pauseAt:0
+};
+const PP_ZLOW = 14.5, PP_ZMID = 13.25, PP_PLOW = 83.0, PP_PMID = 79.5;
+
+function ppTimeMinutes(key){
+  if(key === 'day') return 14*60 + 10;
+  if(key === 'night') return 19*60 + 50;
+  // 오늘 날짜 기준, 태양 고도가 -3.2° 부근(해가 지고 노을이 가장 붉은 때)인 시각(KST)
+  let best = 17*60 + 30, bestD = 1e9;
+  for(let m = 14*60; m <= 20*60; m += 2){
+    const d = Math.abs(solar(kstDate(m), 36.4, 127.9).alt + 3.2);
+    if(d < bestD){ bestD = d; best = m; }
+  }
+  return best;
+}
+function ppNormalizeTime(t){
+  if(t == null) return {key:'sunset', minutes:ppTimeMinutes('sunset')};
+  if(typeof t === 'number' || (typeof t === 'string' && /^\d+(\.\d+)?$/.test(t.trim()))){
+    const m = ((Number(t) % 1440) + 1440) % 1440;
+    let best = 'day', bd = 1e9;
+    for(const k of ['day','sunset','night']){
+      const km = ppTimeMinutes(k);
+      const d = Math.min(Math.abs(km - m), 1440 - Math.abs(km - m));
+      if(d < bd){ bd = d; best = k; }
+    }
+    return {key:best, minutes:m};
+  }
+  const k = String(t).trim().toLowerCase();
+  if(k === 'night' || k === '밤' || k === '야경') return {key:'night', minutes:ppTimeMinutes('night')};
+  if(k === 'day' || k === '낮') return {key:'day', minutes:ppTimeMinutes('day')};
+  if(k === 'sunset' || k === 'dusk' || k === 'golden' || k === '노을') return {key:'sunset', minutes:ppTimeMinutes('sunset')};
+  return {key:'sunset', minutes:ppTimeMinutes('sunset')};
+}
+function ppPlace(x, fallbackKey){
+  const fb = PP_PLACES[fallbackKey];
+  if(x == null) return {name:fb.name, short:fb.short, lat:fb.lat, lng:fb.lng};
+  if(typeof x === 'string'){
+    const k = x.trim().toLowerCase();
+    if(PP_PLACES[k]){ const p = PP_PLACES[k]; return {name:p.name, short:p.short, lat:p.lat, lng:p.lng}; }
+    const n = x.split(',').map(Number);
+    if(n.length === 2 && n.every(isFinite)){
+      const nm = n[0].toFixed(2) + ', ' + n[1].toFixed(2);
+      return {name:nm, short:nm, lat:n[0], lng:n[1]};
+    }
+    return {name:fb.name, short:fb.short, lat:fb.lat, lng:fb.lng};
+  }
+  if(typeof x === 'object' && isFinite(Number(x.lat)) && isFinite(Number(x.lng))){
+    const nm = x.name || x.short || (Number(x.lat).toFixed(2) + ', ' + Number(x.lng).toFixed(2));
+    return {name:nm, short:x.short || x.name || nm, lat:Number(x.lat), lng:Number(x.lng)};
+  }
+  return {name:fb.name, short:fb.short, lat:fb.lat, lng:fb.lng};
+}
+/* 시간 진행 e(0..1) → 경로 진행 s(0..1). 출발·도착 근처는 천천히, 중간은 빠르게 */
+function ppWarp(e){
+  const A = .86;
+  return clamp(e - A*Math.sin(2*Math.PI*e)/(2*Math.PI), 0, 1);
+}
+/* e가 양 끝일수록 0(저공), 중간일수록 1(살짝 높이) */
+function ppElev(e){
+  return smooth(0.02, 0.30, e) * (1 - smooth(0.70, 0.98, e));
+}
+/* 지평선 대기 안개: horizonY 기준 그라데이션을 시간대 색으로 채움 (노을·낮은 먼 산이 부드럽게 녹아들고, 밤은 은은하게) */
+const PP_HAZE = {
+  day:    {rgb:'206,226,244', k:.86},
+  sunset: {rgb:'255,212,172', k:1.12},
+  night:  {rgb:'34,52,88',    k:.52}
+};
+let ppHazeKey = '';
+function ppHazeUpdate(){
+  const el = document.getElementById('ppHaze');
+  if(!el || !mapReady) return;
+  const hy = Math.round(clamp(horizonY(), 20, H*0.95) / 4) * 4;
+  const key = PP.timeKey + '|' + hy + '|' + H;
+  if(key === ppHazeKey) return;
+  ppHazeKey = key;
+  const h = PP_HAZE[PP.timeKey] || PP_HAZE.sunset;
+  const col = a => 'rgba(' + h.rgb + ',' + (a*h.k).toFixed(3) + ')';
+  el.style.background = 'linear-gradient(to bottom,' +
+    col(0) + ' ' + Math.max(0, hy-230) + 'px,' +
+    col(.03) + ' ' + Math.max(0, hy-110) + 'px,' +
+    col(.14) + ' ' + (hy-40) + 'px,' +
+    col(.32) + ' ' + hy + 'px,' +
+    col(.25) + ' ' + (hy+34) + 'px,' +
+    col(.11) + ' ' + (hy+102) + 'px,' +
+    col(0) + ' ' + (hy+270) + 'px)';
+}
+function ppSetTime(key, minutes){
+  PP.timeKey = key;
+  const m = minutes == null ? ppTimeMinutes(key) : minutes;
+  setTime(m, {silent:true});
+  const el = $('#pp');
+  if(el) el.dataset.time = key;
+  document.body.dataset.pptime = key;
+  $$('#ppTimes button').forEach(b => b.classList.toggle('on', b.dataset.t === key));
+  ppHazeKey = ''; ppHazeUpdate();
+}
+function ppStart(opts){
+  const o = opts || {};
+  const from = ppPlace(o.from, 'seoul');
+  const to = ppPlace(o.to, 'busan');
+  cancelIntro();
+  stopTour(); exitFlight(true); closePanel(); hideIntro();
+  if(!PP.active) document.body.classList.add('paperplane');
+  const tm = ppNormalizeTime(o.time);
+  PP.from = from; PP.to = to;
+  PP.dur = clamp(Number(o.duration) || 100000, 8000, 600000);
+  PP.loop = o.loop !== false;
+  PP._ended = false;
+  PP.lastHdg = null; PP.bank = 0; PP.e = 0; PP.s = 0;
+  PP.started = performance.now();
+  if(o.start != null && isFinite(Number(o.start))) PP.started -= clamp(Number(o.start), 0, 0.999) * PP.dur;
+  PP.active = true;
+  ppSetTime(tm.key, tm.minutes);
+  if($('#ppFrom')) $('#ppFrom').textContent = from.name;
+  if($('#ppTo')) $('#ppTo').textContent = to.name;
+  if($('#ppCap')) $('#ppCap').textContent = from.short + ' → ' + to.short + ' · 바람 타고 이동 중';
+  // 지형 고도를 실제 지형에 맞춰 계속 따라가게 하고, 시작 지점 저공 시점으로 바로 이동
+  try{ map._elevationFreeze = false; }catch(e){}
+  try{ map.stop(); }catch(e){}
+  ppFrame(PP.started, true);
+  return true;
+}
+function ppStop(){
+  if(!PP.active) return;
+  PP.active = false; PP.paused = false;
+  document.body.classList.remove('paperplane');
+  try{ map._elevationFreeze = false; }catch(e){}
+}
+function ppPause(on){
+  if(!PP.active) return false;
+  if(on && !PP.paused){ PP.paused = true; PP._pauseAt = performance.now(); }
+  else if(!on && PP.paused){ PP.paused = false; PP.started += performance.now() - PP._pauseAt; }
+  return PP.paused;
+}
+function ppFrame(ts, force){
+  if(!PP.active) return;
+  if(PP.paused && !force) return;
+  const now = performance.now();
+  const raw = (now - PP.started) / PP.dur;
+  let e;
+  if(raw <= 0) e = 0;
+  else if(PP.loop) e = raw - Math.floor(raw);
+  else e = clamp(raw, 0, 1);
+  PP.e = e;
+  const s = ppWarp(e);
+  PP.s = s;
+  const p = gcPoint(PP.from, PP.to, s);
+  const ahead = gcPoint(PP.from, PP.to, Math.min(1, s + 0.0022));
+  const hdg = headingBetween(p, ahead);
+  if(force || PP.lastHdg == null) PP.lastHdg = hdg;
+  const dh = ((hdg - PP.lastHdg + 540) % 360) - 180;
+  PP.lastHdg = hdg;
+  PP.bank += (clamp(dh * 6, -1.4, 1.4) - PP.bank) * 0.12;
+  const tsec = (now - PP.started) / 1000;
+  const sway = Math.sin(tsec * 0.62) * 2.4 + Math.sin(tsec * 1.37 + 0.8) * 0.8;
+  const bank = sway + PP.bank;
+  const mid = ppElev(e);
+  const zoom = lerp(PP_ZLOW, PP_ZMID, mid);
+  const pitch = lerp(PP_PLOW, PP_PMID, mid);
+  map.jumpTo({center:[p.lng, p.lat], zoom, pitch, bearing: hdg + Math.sin(tsec * 0.62) * 1.1});
+  ppHazeUpdate();
+  const fill = $('#ppFill'), dot = $('#ppDot');
+  if(fill) fill.style.width = (e * 100).toFixed(2) + '%';
+  if(dot) dot.style.left = (e * 100).toFixed(2) + '%';
+  const plane = $('#ppPlane');
+  if(plane){
+    const bob = Math.sin(tsec * 1.7) * 3.2 + Math.sin(tsec * 0.9 + 1.4) * 1.4;
+    plane.style.transform = 'translate(-50%,-50%) translateY(' + bob.toFixed(2) + 'px) rotate(' + bank.toFixed(2) + 'deg)';
+  }
+  const fade = $('#ppFade');
+  if(fade){
+    let fo = 0;
+    if(PP.loop && raw >= 1) fo = Math.max(fo, 0);
+    if(PP.loop){ if(e > 0.985) fo = smooth(0.985, 1, e); else if(e < 0.012) fo = 1 - smooth(0, 0.012, e); }
+    fade.style.opacity = fo.toFixed(3);
+  }
+}
+
+/* 저공 활강 전용 야경 불빛 (밤·노을에만 은은하게 반짝) */
+const ppLights = {w:0, h:0, dots:null};
+function ppLightsDraw(){
+  const cv = document.getElementById('ppLights');
+  if(!cv) return;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if(!w || !h) return;
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; ppLights.w = 0; }
+  const c = cv.getContext('2d');
+  c.clearRect(0, 0, w, h);
+  const nf = clamp(sunState.night*1.0 + sunState.dusk*.55 - .04, 0, 1) * state.lights;
+  if(nf <= .05) return;
+  if(!ppLights.dots || ppLights.w !== w || ppLights.h !== h){
+    ppLights.w = w; ppLights.h = h; ppLights.dots = [];
+    let seed = 1234;
+    const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+    const N = Math.round(w*h/3500);
+    for(let i=0;i<N;i++){
+      const yb = Math.pow(rnd(), .9);
+      ppLights.dots.push({x: rnd()*w, y: 0.34*h + yb*0.34*h, r: .55 + Math.pow(rnd(), 2.4)*2.0,
+        tw: rnd()*6.28, sp: .35 + rnd()*1.3, ph: rnd()*6.28, warm: rnd()});
+    }
+  }
+  const t = performance.now()/1000;
+  for(const d of ppLights.dots){
+    const x = d.x + Math.sin(t*.11 + d.ph)*8;
+    const a = nf * (.34 + .58*Math.pow(Math.sin(t*d.sp + d.tw)*.5 + .5, 1.4));
+    const col = d.warm < .72 ? '255,198,126' : (d.warm < .92 ? '255,234,196' : '255,152,104');
+    const R = d.r*5;
+    const g = c.createRadialGradient(x, d.y, 0, x, d.y, R);
+    g.addColorStop(0, 'rgba(' + col + ',' + (a*.82).toFixed(3) + ')');
+    g.addColorStop(.32, 'rgba(' + col + ',' + (a*.26).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(' + col + ',0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, d.y, R, 0, 6.2832); c.fill();
+    if(d.r > 1.55){ c.fillStyle = 'rgba(255,245,226,' + (a*.9).toFixed(3) + ')'; c.beginPath(); c.arc(x, d.y, d.r*.5, 0, 6.2832); c.fill(); }
+  }
+}
+
+/* =========================================================
+   17b. native app bridge (?embed=1)
    ========================================================= */
 let body_embed = false;
+function apiFlyNow(p){
+  map.flyTo({
+    center:[p.lng, p.lat],
+    zoom: p.zoom == null ? map.getZoom() : clamp(Number(p.zoom), 3.1, 16),
+    pitch: p.pitch == null ? map.getPitch() : clamp(Number(p.pitch), 0, 85),
+    bearing: p.bearing == null ? map.getBearing() : Number(p.bearing),
+    duration: 2600, essential:true
+  });
+}
 window.ONNURI = {
-  version: '1.0.0',
+  version: '1.1.0',
   get embed(){ return body_embed; },
   get ready(){ return mapReady; },
   flyTo(lat, lng, zoom, pitch, bearing){
-    if(!mapReady) return false;
     const la = Number(lat), lo = Number(lng);
     if(!isFinite(la) || !isFinite(lo)) return false;
-    map.flyTo({
-      center:[lo, la],
-      zoom: zoom == null ? map.getZoom() : clamp(Number(zoom), 3.1, 16),
-      pitch: pitch == null ? map.getPitch() : clamp(Number(pitch), 0, 85),
-      bearing: bearing == null ? map.getBearing() : Number(bearing),
-      duration: 2600, essential:true
-    });
+    cancelIntro(); ppStop();
+    if(!mapReady){ pendingApiFly = {lat:la, lng:lo, zoom, pitch, bearing}; return true; }
+    apiFlyNow({lat:la, lng:lo, zoom, pitch, bearing});
     return true;
   },
+  flyPaperPlane(opts){
+    const o = Object.assign({}, opts || {});
+    cancelIntro();
+    if(!mapReady){ pendingPP = o; return true; }
+    return ppStart(o);
+  },
+  stopPaperPlane(){ ppStop(); return true; },
   setTime(minutes){
     const m = Number(minutes);
     if(!isFinite(m)) return false;
@@ -1856,21 +2247,24 @@ window.ONNURI = {
       cruise: clamp(d*1.5, 3000, 12000),
       baseSpeed: (opts&&opts.speed) || 840
     };
+    ppStop();
     startFlight(route);
     return true;
   },
-  stop(){ stopTour(); exitFlight(true); return true; },
+  stop(){ stopTour(); exitFlight(true); ppStop(); return true; },
   getState(){
     const c = map.getCenter();
     return { lat:c.lat, lng:c.lng, zoom:map.getZoom(), pitch:map.getPitch(),
-             bearing:map.getBearing(), minutes:state.minutes, flying:!!state.flying };
+             bearing:map.getBearing(), minutes:state.minutes, flying:!!state.flying,
+             paperplane:!!PP.active, progress: PP.active ? +PP.e.toFixed(4) : 0,
+             elevation: Math.round(map.transform.elevation || 0) };
   }
 };
 
 boot();
 
 // expose a little for debugging
-window.__onnuri = {state, map, snowTile, demTile};
+window.__onnuri = {state, map, snowTile, demTile, PP, ppPause, ppStart, ppStop};
 })();
 </script>
 <script>(function(){const menu=document.querySelector('#brand .dx-map-projects');if(!menu)return;document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus()}});menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>menu.open=false))})();</script>
